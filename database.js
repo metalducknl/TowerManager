@@ -15,9 +15,9 @@ let towerSdkPromise = null;
 function getTowerSdk() {
     if (!towerSdkPromise) {
         towerSdkPromise = Promise.all([
-            import('./thetowersdk/save/index.js'),
-            import('./thetowersdk/data/index.js'),
-            import('./thetowersdk/mechanics/index.js')
+            import('./thetowersdk/dist/save/index.js'),
+            import('./thetowersdk/dist/data/index.js'),
+            import('./thetowersdk/dist/mechanics/index.js')
         ]).then(([save, data, mechanics]) => ({ save, data, mechanics }));
     }
     return towerSdkPromise;
