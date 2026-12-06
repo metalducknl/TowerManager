@@ -14,17 +14,14 @@ function toCamelKeys(obj) {
 let towerSdkPromise = null;
 function getTowerSdk() {
     if (!towerSdkPromise) {
-        const pkg = ['thetower', 'sdk'].join('');
-        const host = ['https:/', 'esm.sh'].join('/');
         towerSdkPromise = Promise.all([
-            import(`${host}/${pkg}/save`),
-            import(`${host}/${pkg}/data`),
-            import(`${host}/${pkg}/mechanics`)
+            import('./thetowersdk/save/index.js'),
+            import('./thetowersdk/data/index.js'),
+            import('./thetowersdk/mechanics/index.js')
         ]).then(([save, data, mechanics]) => ({ save, data, mechanics }));
     }
     return towerSdkPromise;
 }
-
 
 function buildSubstatCanonMap(data) {
     const map = new Map();
