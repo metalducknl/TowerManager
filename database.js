@@ -11,6 +11,18 @@ function persist() {
     fs.writeFileSync(dbFilePath, Buffer.from(db.export()));
 }
 
+let towerSdkPromise = null;
+function getTowerSdk() {
+    if (!towerSdkPromise) {
+        towerSdkPromise = Promise.all([
+            import('https://esm.sh'),
+            import('https://esm.sh'),
+            import('https://esm.sh')
+        ]).then(([save, data, mechanics]) => ({ save, data, mechanics }));
+    }
+    return towerSdkPromise;
+}
+
 async function initDatabase(filePath) {
     dbFilePath = filePath;
     const SQL = await initSqlJs();
