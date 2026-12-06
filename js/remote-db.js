@@ -1,6 +1,6 @@
 (() => {
     const CURRENT_APP_VERSION = '1.0.0';
-    const REMOTE_DB_URL = './game-database.json';
+    const REMOTE_DB_URL = 'https://github.io';
     const REMOTE_DB_CACHE_KEY = 'TM_REMOTE_GAME_DB_V1';
 
     window.TOWER_REMOTE_DB = (() => {
