@@ -139,7 +139,7 @@ async function decodeWithSdk(rawJsonStr) {
                 if (!chartWeapon) continue;
                 slot.name = chartWeapon.name;
                 slot.chartKey = chartKey;
-                const lvls = Array.isArray(slot.baseStatLevels) ? slot.baseStatLevels :;
+                const lvls = Array.isArray(slot.baseStatLevels) ? slot.baseStatLevels : [];
                 slot.resolvedStats = chartWeapon.stats.slice(0, 3).map((stObj, sIdx) => {
                     const lvl = Number(lvls[sIdx]) || 0;
                     const levelsArr = Array.isArray(stObj.levels) ? stObj.levels : [];
