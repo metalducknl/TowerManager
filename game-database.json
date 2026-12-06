@@ -1,0 +1,33 @@
+{
+  "appUpdate": {
+    "latestVersion": "1.0.0",
+    "title": "TowerManager v1.0.0",
+    "changelog": "Volledig web- & PWA-ready zonder Electron, inclusief cloud-consent en live relic-database.",
+    "forceReload": true
+  },
+  "relics": {
+    "321": { "name": "Elite Fractal", "rarity": "RARE", "description": "Increase ultimate damage by 1%" },
+    "322": { "name": "Chained Hex", "rarity": "EPIC", "description": "Increase damage / meter by 5%" },
+    "323": { "name": "Fractal Core", "rarity": "EPIC", "description": "Increase orb speed by 5%" },
+    "324": { "name": "Cave Map", "rarity": "RARE", "description": "Increase health regen by 2%" },
+    "325": { "name": "Treasure Guardian", "rarity": "EPIC", "description": "Increase critical chance by 2%" },
+    "326": { "name": "Rain Gauge", "rarity": "RARE", "description": "Increase free attack upgrade by 1%" },
+    "327": { "name": "Changing Winds", "rarity": "RARE", "description": "Increase knockback force by 2%" },
+    "328": { "name": "Thunder Strike", "rarity": "EPIC", "description": "Increase thorns by 2%" },
+    "329": { "name": "Weather Talisman", "rarity": "EPIC", "description": "Increase attack speed by 2%" },
+    "330": { "name": "Wolf Paw", "rarity": "RARE", "description": "Increases Defense Absolute by 2%" },
+    "331": { "name": "Fang Amulet", "rarity": "RARE", "description": "Increase free defense upgrade by 1%" },
+    "332": { "name": "Midnight Forest", "rarity": "EPIC", "description": "Increase free utility upgrade by 2%" },
+    "333": { "name": "Lycan Essence", "rarity": "EPIC", "description": "Increase critical chance by 2%" },
+    "334": { "name": "Turkey", "rarity": "EPIC", "description": "Increase free attack upgrade by 2%" },
+    "335": { "name": "Season 13 Relic", "rarity": "RARE", "description": "Season 13 Guild / Event Relic" }
+  },
+  "themes": {
+    "towerSkins": {},
+    "backgrounds": {},
+    "songs": {},
+    "menuSkins": {}
+  },
+  "modules": {},
+  "cards": {}
+}

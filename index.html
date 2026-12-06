@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Tower Progression Manager</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+    font-family: "Segoe UI", Arial, sans-serif;
+    background-color: #04050a;
+    background-image:
+        radial-gradient(ellipse at 20% 25%, rgba(88, 28, 135, 0.24), transparent 52%),
+        radial-gradient(ellipse at 80% 70%, rgba(14, 116, 144, 0.22), transparent 55%),
+        radial-gradient(circle at 55% 45%, rgba(30, 58, 138, 0.18), transparent 60%);
+    background-attachment: fixed;
+    color: #e2e8f0;
+    height: 100vh;
+    padding: clamp(14px, 2.2vw, 28px);
+    overflow: hidden;
+    user-select: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+}
+#fleetLayer { position: fixed; inset: 0; pointer-events: none; z-index: 1; overflow: hidden; }
+#loginView, #loadingView, #appView { position: relative; z-index: 10; }
+#loginView {
+    width: 100%; max-width: 540px; margin: auto;
+    background: linear-gradient(180deg, rgba(15, 23, 42, 0.92), rgba(6, 10, 22, 0.95));
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(56, 189, 248, 0.38); border-top: 3px solid #38bdf8;
+    border-radius: 18px; padding: 36px 32px 30px; text-align: center;
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.78);
+}
+.login-emblem { width: 72px; height: 72px; margin: 0 auto 16px; background: radial-gradient(circle, #0f2942, #080d1a); border: 1px solid rgba(56, 189, 248, 0.5); border-radius: 18px; display: flex; align-items: center; justify-content: center; }
+.login-kicker { color: #38bdf8; font-size: 0.75rem; font-weight: 800; letter-spacing: 1.8px; text-transform: uppercase; margin-bottom: 6px; }
+#loginView h1 { color: #f8fafc; font-size: 1.8rem; font-weight: 900; margin-bottom: 10px; }
+#loginView p { color: #94a3b8; font-size: 0.92rem; line-height: 1.5; margin-bottom: 22px; }
+.drop-zone { display: block; background: rgba(9, 14, 28, 0.88); border: 2px dashed rgba(56, 189, 248, 0.48); border-radius: 14px; padding: 24px 20px; }
+.upload-btn { display: inline-block; background: linear-gradient(135deg, #0284c7, #0369a1); color: #ffffff; font-weight: 800; font-size: 0.95rem; padding: 12px 26px; border: none; border-radius: 999px; cursor: pointer; margin-bottom: 10px; }
+.upload-btn:hover { background: linear-gradient(135deg, #0ea5e9, #0284c7); }
+.drop-hint { color: #64748b; font-size: 0.82rem; }
+.login-footer { margin-top: 18px; padding-top: 14px; border-top: 1px solid rgba(148, 163, 184, 0.14); color: #64748b; font-size: 0.78rem; }
+#errorBox { color: #f87171; font-weight: 600; font-size: 0.86rem; margin-top: 14px; }
+#startTowerBtn {
+    position: fixed; bottom: 22px; right: 22px; z-index: 50;
+    background: linear-gradient(135deg, #0f2942, #080d1a);
+    color: #38bdf8; border: 1px solid #38bdf8;
+    padding: 11px 20px; border-radius: 999px;
+    font-weight: 800; font-size: 0.88rem; letter-spacing: 0.6px;
+    cursor: pointer; box-shadow: 0 0 22px rgba(56, 189, 248, 0.35);
+}
+#startTowerBtn:hover { background: #0284c7; color: #ffffff; }
+#gameHud {
+    display: none; position: fixed; top: 22px; left: 50%; transform: translateX(-50%);
+    z-index: 50; background: rgba(15, 23, 42, 0.9); border: 1px solid rgba(56, 189, 248, 0.45);
+    padding: 10px 26px; border-radius: 999px; gap: 22px; align-items: center;
+    box-shadow: 0 0 28px rgba(56, 189, 248, 0.25); font-weight: 800; font-size: 0.95rem;
+}
+#centerTower { display: none; position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); pointer-events: none; z-index: 4; }
+#deathWaveRing {
+    display: none; position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    border-radius: 50%; pointer-events: none; z-index: 3;
+    border: 4px solid #f43f5e;
+    background: radial-gradient(circle, rgba(244, 63, 94, 0.06) 55%, rgba(244, 63, 94, 0.32) 92%, rgba(251, 113, 133, 0.7) 100%);
+    box-shadow: 0 0 32px rgba(244, 63, 94, 0.8), inset 0 0 24px rgba(244, 63, 94, 0.5);
+}
+#gameOverToast {
+    display: none; position: fixed; top: 34px; left: 50%; transform: translateX(-50%);
+    z-index: 60; background: rgba(127, 29, 29, 0.95); border: 1px solid #ef4444;
+    color: #fecaca; padding: 12px 26px; border-radius: 999px;
+    font-weight: 900; font-size: 0.95rem; letter-spacing: 1.2px;
+}
+#loadingView { display: none; width: 100%; max-width: 520px; margin: auto; background: linear-gradient(180deg, rgba(15, 23, 42, 0.92), rgba(6, 10, 22, 0.95)); border: 1px solid rgba(56, 189, 248, 0.4); border-top: 3px solid #38bdf8; border-radius: 18px; padding: 38px 32px; text-align: center; }
+#appView { display: none; width: 100%; max-width: 1120px; margin: 0 auto; }
+.top-nav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.brand-tag { color: #94a3b8; font-size: 0.78rem; font-weight: 800; letter-spacing: 1.6px; text-transform: uppercase; cursor: pointer; }
+.btn { background: rgba(15, 23, 42, 0.86); color: #cbd5e1; border: 1px solid rgba(56, 189, 248, 0.3); padding: 8px 16px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.85rem; }
+.dock-wrap { position: relative; z-index: 40; background: linear-gradient(180deg, rgba(15, 23, 42, 0.94), rgba(7, 11, 22, 0.98)); border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 14px; padding: 8px; margin-bottom: 14px; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6); }
+.main-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.nav-item { position: relative; }
+.main-tab-btn { width: 100%; background: rgba(8, 13, 26, 0.9); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.25); padding: 10px 14px; border-radius: 9px; font-size: 0.86rem; font-weight: 900; letter-spacing: 0.4px; cursor: pointer; display: flex; justify-content: center; align-items: center; gap: 6px; transition: all 0.2s; }
+.main-tab-btn:hover, .nav-item.open .main-tab-btn { border-color: rgba(56, 189, 248, 0.65); color: #ffffff; background: rgba(14, 30, 52, 0.95); }
+.main-tab-btn.active { background: rgba(250, 204, 21, 0.14); color: #facc15; border-color: #facc15; box-shadow: 0 0 14px rgba(250, 204, 21, 0.25); text-shadow: 0 0 8px rgba(250, 204, 21, 0.35); }
+.nav-dropdown { display: none; position: absolute; top: calc(100% + 6px); left: 0; right: 0; min-width: 210px; background: linear-gradient(180deg, rgba(12, 22, 42, 0.98), rgba(6, 10, 20, 0.99)); border: 1px solid rgba(56, 189, 248, 0.45); border-top: 2px solid #facc15; border-radius: 11px; padding: 6px; flex-direction: column; gap: 4px; box-shadow: 0 18px 42px rgba(0, 0, 0, 0.85); z-index: 50; }
+.nav-item:hover .nav-dropdown, .nav-item.open .nav-dropdown { display: flex; }
+.nav-item::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 8px; }
+.side-btn { width: 100%; text-align: left; background: rgba(11, 18, 34, 0.75); color: #cbd5e1; border: 1px solid transparent; padding: 8px 12px; border-radius: 7px; font-size: 0.8rem; font-weight: 800; cursor: pointer; transition: all 0.15s; }
+.side-btn:hover { background: rgba(56, 189, 248, 0.14); color: #38bdf8; border-color: rgba(56, 189, 248, 0.35); }
+.side-btn.active { background: rgba(250, 204, 21, 0.16); color: #facc15; border-color: rgba(250, 204, 21, 0.55); box-shadow: 0 0 10px rgba(250, 204, 21, 0.2); }
+.main-shell { width: 100%; display: flex; justify-content: center; }
+#hubContent { width: 100%; display: flex; align-items: center; justify-content: center; }
+#hubContent > * { width: 100%; height: auto; max-height: calc(100vh - 148px); display: flex; flex-direction: column; overflow: hidden; }
+* { scrollbar-width: auto; scrollbar-color: #38bdf8 rgba(8, 13, 26, 0.9); }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: rgba(8, 13, 26, 0.92); border: 1px solid rgba(56, 189, 248, 0.22); border-radius: 999px; }
+::-webkit-scrollbar-thumb { background: linear-gradient(180deg, #38bdf8, #0284c7); border: 2px solid rgba(8, 13, 26, 0.85); border-radius: 999px; }
+::-webkit-scrollbar-thumb:hover { background: linear-gradient(180deg, #fde047, #eab308); border-color: rgba(8, 13, 26, 0.85); }
+::-webkit-scrollbar-corner { background: transparent; }
+</style>
+</head>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#38bdf8">
+<script src="js/remote-db.js"></script>
+<script src="js/consent-sync.js"></script>
+<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');</script>
+
+<body>
+<div id="fleetLayer" aria-hidden="true"></div>
+<div id="deathWaveRing" aria-hidden="true"></div>
+<div id="centerTower" aria-hidden="true">
+    <svg width="340" height="340" viewBox="0 0 340 340" fill="none">
+        <circle cx="170" cy="170" r="158" stroke="#f8fafc" stroke-opacity="0.3" stroke-width="1.6" stroke-dasharray="8 8"/>
+        <circle cx="170" cy="170" r="54" stroke="#38bdf8" stroke-opacity="0.45" stroke-width="2"/>
+        <polygon points="170,136 199,153 199,187 170,204 141,187 141,153" fill="rgba(15,23,42,0.9)" stroke="#f8fafc" stroke-width="3"/>
+        <polygon points="170,148 189,159 189,181 170,192 151,181 151,159" stroke="#38bdf8" stroke-width="2"/>
+        <circle cx="170" cy="170" r="6" fill="#38bdf8"/>
+    </svg>
+</div>
+<div id="gameHud">
+    <span>SCORE: <strong id="hudScore" style="color:#facc15;">0</strong></span>
+    <span style="color:#475569;">|</span>
+    <span>BEST: <strong id="hudBest" style="color:#38bdf8;">0</strong></span>
+    <span id="hudWaveTag" style="display:none;color:#f43f5e;letter-spacing:1px;">DEATH WAVE ACTIVE</span>
+</div>
+<div id="gameOverToast">TOWER DESTROYED! SCORE: 0</div>
+<button type="button" id="startTowerBtn" onclick="launchTowerMinigame()">Start The Tower</button>
+<div id="loginView">
+    <div class="login-emblem">
+        <svg width="44" height="50" viewBox="0 0 120 136" fill="none">
+            <rect x="20" y="118" width="80" height="8" rx="2" fill="#0f172a" stroke="#38bdf8" stroke-width="3"/>
+            <rect x="28" y="110" width="64" height="8" rx="1.5" fill="rgba(56,189,248,0.18)" stroke="#7dd3fc" stroke-width="2.5"/>
+            <rect x="36" y="64" width="48" height="46" fill="rgba(56,189,248,0.2)" stroke="#38bdf8" stroke-width="3"/>
+            <path d="M51 110V92C51 87 55 83 60 83C65 83 69 87 69 92V110H51Z" fill="#060a14" stroke="#7dd3fc" stroke-width="2.5"/>
+            <path d="M28 48H38V54H46V48H56V54H64V48H74V54H82V48H92V64H28V48Z" fill="rgba(56,189,248,0.25)" stroke="#7dd3fc" stroke-width="2.8" stroke-linejoin="round"/>
+            <rect x="24" y="42" width="72" height="6" rx="2" fill="#0f172a" stroke="#38bdf8" stroke-width="2.5"/>
+            <polygon points="60,12 90,42 30,42" fill="rgba(56,189,248,0.4)" stroke="#bae6fd" stroke-width="3" stroke-linejoin="round"/>
+        </svg>
+    </div>
+    <div class="login-kicker">The Tower &bull; Command Hub</div>
+    <h1>Progression Manager</h1>
+    <p>Import your exported player save file to initialize your local SQLite database and launch your dashboard.</p>
+    <div class="drop-zone" id="dropZone">
+        <button type="button" class="upload-btn" id="pickFileBtn" onclick="document.getElementById('fileInput').click()">Select tool_export.json</button>
+        <div class="drop-hint">or drag &amp; drop your export file anywhere in this box</div>
+        <input type="file" id="fileInput" accept=".json,.txt" style="display:none;">
+    </div>
+    <div id="errorBox"></div>
+    <div id="loginLeaderboard"></div>
+    <div class="login-footer">Stored locally on your PC &bull; Powered by SQLite</div>
+</div>
+<div id="loadingView"></div>
+<div id="appView">
+    <div class="top-nav">
+        <div class="brand-tag" onclick="if(typeof selectNavSlot==='function')selectNavSlot('dashboard',0);">The Tower &bull; Command Hub</div>
+        <button type="button" class="btn" id="resetBtn">Load new export</button>
+    </div>
+    <div class="dock-wrap">
+        <div class="main-tabs" id="mainTabsRow">
+            <div class="nav-item" data-group="dashboard">
+                <button type="button" class="main-tab-btn active" onclick="toggleNavDropdown('dashboard')">Tower Dashboard <span style="font-size:0.65rem;opacity:0.75;">&#9662;</span></button>
+                <div class="nav-dropdown" id="drop-dashboard"></div>
+            </div>
+            <div class="nav-item" data-group="optimizer">
+                <button type="button" class="main-tab-btn" onclick="toggleNavDropdown('optimizer')">Path to Max <span style="font-size:0.65rem;opacity:0.75;">&#9662;</span></button>
+                <div class="nav-dropdown" id="drop-optimizer"></div>
+            </div>
+            <div class="nav-item" data-group="calculators">
+                <button type="button" class="main-tab-btn" onclick="toggleNavDropdown('calculators')">Calculators &amp; Sim <span style="font-size:0.65rem;opacity:0.75;">&#9662;</span></button>
+                <div class="nav-dropdown" id="drop-calculators"></div>
+            </div>
+            <div class="nav-item" data-group="codex">
+                <button type="button" class="main-tab-btn" onclick="toggleNavDropdown('codex')">Tower Codex &amp; Wiki <span style="font-size:0.65rem;opacity:0.75;">&#9662;</span></button>
+                <div class="nav-dropdown" id="drop-codex"></div>
+            </div>
+        </div>
+    </div>
+    <div class="main-shell">
+        <div id="hubContent"></div>
+    </div>
+</div>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+{
+  "name": "TowerManager",
+  "short_name": "TowerManager",
+  "description": "The Tower Idle Tower Defense Companion & Save Analyzer",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#050811",
+  "theme_color": "#38bdf8",
+  "icons": [
+    {
+      "src": "assets/ui/tower_center.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
