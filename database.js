@@ -14,10 +14,11 @@ function toCamelKeys(obj) {
 let towerSdkPromise = null;
 function getTowerSdk() {
     if (!towerSdkPromise) {
+        const cdnBase = 'https://esm.sh';
         towerSdkPromise = Promise.all([
-            import('https://esm.sh'),
-            import('https://esm.sh'),
-            import('https://esm.sh')
+            import(cdnBase + '/thetowersdk/save'),
+            import(cdnBase + '/thetowersdk/data'),
+            import(cdnBase + '/thetowersdk/mechanics')
         ]).then(([save, data, mechanics]) => ({ save, data, mechanics }));
     }
     return towerSdkPromise;
