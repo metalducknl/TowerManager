@@ -202,10 +202,10 @@ function renderOverviewStatisticsPage({ fullData, raw, svgs }) {
     let tierDetailModalHtml = '';
     if (selTier >= 1 && selTier <= 24) {
         const DISS_META = {
-            attack:  { name: 'Damage Dissonance',          color: '#f87171', border: 'rgba(248,113,113,0.45)', bg: 'rgba(248,113,113,0.12)' },
-            defense: { name: 'Health Dissonance',          color: '#38bdf8', border: 'rgba(56,189,248,0.45)',  bg: 'rgba(56,189,248,0.12)' },
-            utility: { name: 'Coin Dissonance',            color: '#facc15', border: 'rgba(250,204,21,0.45)',  bg: 'rgba(250,204,21,0.12)' },
-            uw:      { name: 'Ultimate Damage Dissonance', color: '#c084fc', border: 'rgba(192,132,252,0.45)', bg: 'rgba(192,132,252,0.12)' }
+            attack:  { name: 'Attack',           color: '#f87171', border: 'rgba(248,113,113,0.45)', bg: 'rgba(248,113,113,0.12)' },
+            defense: { name: 'Defense',          color: '#38bdf8', border: 'rgba(56,189,248,0.45)',  bg: 'rgba(56,189,248,0.12)' },
+            utility: { name: 'Utility',          color: '#facc15', border: 'rgba(250,204,21,0.45)',  bg: 'rgba(250,204,21,0.12)' },
+            uw:      { name: 'Ultimate Weapons', color: '#c084fc', border: 'rgba(192,132,252,0.45)', bg: 'rgba(192,132,252,0.12)' }
         };
         const rawWaveMap = {
             attack:  Math.max(0, Number((Array.isArray(r.DissonanceDamageBoost) ? r.DissonanceDamageBoost[selTier] : 0)) || 0),
@@ -213,33 +213,30 @@ function renderOverviewStatisticsPage({ fullData, raw, svgs }) {
             utility: Math.max(0, Number((Array.isArray(r.DissonanceCoinBoost) ? r.DissonanceCoinBoost[selTier] : 0)) || 0),
             uw:      Math.max(0, Number((Array.isArray(r.DissonanceUltDamageBoost) ? r.DissonanceUltDamageBoost[selTier] : 0)) || 0)
         };
-        const sdkTierRows = Array.isArray(sdk.dissonanceByTier?.[selTier]) ? sdk.dissonanceByTier[selTier] : null;
+        const sdkTierRows = Array.isArray(sdk.dissonanceByTier?.[selTier]) ? sdk.dissonanceByTier[selTier] : [];
         const rows = ['attack', 'defense', 'utility', 'uw'].map((k) => {
-            const fromSdk = sdkTierRows ? sdkTierRows.find((x) => x && x.typeKey === k) : null;
+            const fromSdk = sdkTierRows.find((x) => x && x.typeKey === k);
             const wave = fromSdk ? Number(fromSdk.wave) || 0 : rawWaveMap[k];
             const echoPct = fromSdk ? Number(fromSdk.echoPct) || 0 : 0;
             const echoLvl = fromSdk ? Number(fromSdk.echoLvl) || 0 : 0;
-            const factor = { attack: 4, defense: 4, utility: 2, uw: 4 }[k];
-            const mult = fromSdk && Number(fromSdk.mult) > 0
-                ? Number(fromSdk.mult)
-                : (wave > 0 ? 1 + (wave / 1000) * factor * (1 + echoPct / 100) : 1);
+            const mult = fromSdk ? Number(fromSdk.mult) || 1 : 1;
             return { k, meta: DISS_META[k], wave, mult, echoPct, echoLvl };
         });
 
         const dissCardsHtml = rows.map(({ meta, wave, mult, echoPct, echoLvl }) => `
             <div style="background:linear-gradient(165deg,#0f172a,#090f1d);border:1.5px solid ${wave > 0 ? meta.border : 'rgba(100,116,139,0.25)'};border-left:4px solid ${wave > 0 ? meta.color : '#475569'};border-radius:12px;padding:12px 15px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;opacity:${wave > 0 ? '1' : '0.55'};">
-                <div style="display:flex;flex-direction:column;gap:3px;min-width:170px;">
-                    <span style="color:${meta.color};font-size:0.88rem;font-weight:900;">${meta.name}</span>
+                <div style="display:flex;flex-direction:column;gap:3px;min-width:165px;">
+                    <span style="color:${meta.color};font-size:0.92rem;font-weight:900;">${meta.name}</span>
                     <span style="color:#94a3b8;font-family:Consolas,monospace;font-size:0.75rem;font-weight:800;">Highest Wave: <strong style="color:#ffffff;">${wave > 0 ? wave.toLocaleString() : '0'}</strong></span>
                 </div>
-                <div style="display:flex;align-items:center;gap:12px;font-family:Consolas,monospace;font-size:0.78rem;font-weight:900;">
-                    <div style="background:${meta.bg};border:1px solid ${meta.border};border-radius:8px;padding:6px 11px;text-align:right;">
-                        <div style="color:#94a3b8;font-size:0.64rem;text-transform:uppercase;">Multiplier</div>
-                        <div style="color:${meta.color};font-size:0.9rem;">${mult.toFixed(3)}x</div>
+                <div style="display:flex;align-items:center;gap:10px;font-family:Consolas,monospace;font-size:0.78rem;font-weight:900;">
+                    <div style="background:${meta.bg};border:1px solid ${meta.border};border-radius:8px;padding:6px 12px;text-align:right;min-width:96px;">
+                        <div style="color:#94a3b8;font-size:0.62rem;text-transform:uppercase;">Multiplier</div>
+                        <div style="color:${meta.color};font-size:0.92rem;">${mult.toFixed(3)}x</div>
                     </div>
-                    <div style="background:#0b1222;border:1px solid rgba(148,163,184,0.22);border-radius:8px;padding:6px 11px;text-align:right;">
-                        <div style="color:#94a3b8;font-size:0.64rem;text-transform:uppercase;">Echo ${echoLvl > 0 ? `(Lv.${echoLvl})` : ''}</div>
-                        <div style="color:#4ade80;font-size:0.9rem;">+${echoPct.toFixed(1)}%</div>
+                    <div style="background:#0b1222;border:1px solid rgba(148,163,184,0.22);border-radius:8px;padding:6px 12px;text-align:right;min-width:96px;">
+                        <div style="color:#94a3b8;font-size:0.62rem;text-transform:uppercase;">Echo ${echoLvl > 0 ? `(Lv.${echoLvl})` : ''}</div>
+                        <div style="color:#4ade80;font-size:0.92rem;">+${echoPct.toFixed(1)}%</div>
                     </div>
                 </div>
             </div>
@@ -260,6 +257,7 @@ function renderOverviewStatisticsPage({ fullData, raw, svgs }) {
             </div>
         </div>`;
     }
+
     const renderCard = (c) => `
         <div style="background:linear-gradient(165deg,rgba(14,30,52,0.95),rgba(7,11,22,0.98));border:1px solid rgba(56,189,248,0.42);border-top:2.5px solid #38bdf8;box-shadow:0 0 16px rgba(56,189,248,0.14),inset 0 1px 0 rgba(125,211,252,0.16);border-radius:11px;padding:12px 8px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:5px;">
             <div style="height:48px;display:flex;align-items:center;justify-content:center;">${c.icon}</div>
