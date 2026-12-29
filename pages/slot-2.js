@@ -225,14 +225,14 @@ window.TOWER_PAGES.slot2 = function renderCardsPage({ fullData, svgs }) {
         const overlay = document.createElement('div');
         overlay.id = 'cardInspectOverlay';
         overlay.onclick = (e) => { if (e.target === overlay) window.closeCardInspect(); };
-        overlay.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(4,5,10,0.82);backdrop-filter:blur(6px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;';
+        overlay.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(4,5,10,0.88);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;';
         overlay.innerHTML = `<div class="card-inspect-stage"><div id="cardInspectInner" class="card-inspect-inner" onclick="window.toggleInspectSide()" style="cursor:pointer;">
-            <div class="card-face" style="background:#080d1a;border:4px solid ${theme.border};box-shadow:0 0 32px ${theme.glow},0 24px 60px rgba(0,0,0,0.85);">
+            <div class="card-face" style="background:#080d1a;border:4px solid ${theme.border};box-shadow:0 12px 28px rgba(0,0,0,0.75);">
                 <div style="width:100%;background:linear-gradient(180deg,rgba(12,20,38,0.98) 55%,rgba(30,48,78,0.92) 100%);border-bottom:4px solid ${theme.border};height:122px;display:flex;align-items:center;justify-content:center;padding:0 18px;box-sizing:border-box;text-align:center;"><span style="color:#ffffff;font-size:${titleSize};font-weight:900;line-height:1.15;">${card.name}</span></div>
                 <div style="width:100%;height:300px;padding:0;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#080d1a;">${makeCardImg(card.slug, card.name)}</div>
                 <div style="width:100%;background:linear-gradient(0deg,rgba(8,13,26,0.99) 55%,rgba(24,40,68,0.92) 100%);border-top:4px solid ${theme.border};height:130px;display:flex;align-items:center;justify-content:center;box-sizing:border-box;">${renderStars(lv, unlocked, 54, mastery)}</div>
             </div>
-            <div class="card-face card-face-back" style="transform:rotateY(180deg);background:linear-gradient(180deg,rgba(14,30,52,0.98),rgba(7,11,22,0.99));border:4px solid ${theme.border};box-shadow:0 0 32px ${theme.glow},0 24px 60px rgba(0,0,0,0.85);">
+            <div class="card-face card-face-back" style="background:linear-gradient(180deg,rgba(14,30,52,0.98),rgba(7,11,22,0.99));border:4px solid ${theme.border};box-shadow:0 12px 28px rgba(0,0,0,0.75);">
                 <div style="background:linear-gradient(180deg,rgba(12,20,38,0.98) 55%,rgba(30,48,78,0.88) 100%);border-bottom:4px solid ${theme.border};height:72px;display:flex;align-items:center;justify-content:center;padding:0 20px;text-align:center;"><span style="color:#ffffff;font-size:1.55rem;font-weight:900;line-height:1.15;">${card.name}</span></div>
                 <div style="flex:1;padding:12px 18px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:6px;background:radial-gradient(circle at 50% 30%,rgba(56,189,248,0.10),transparent 70%);">
                     <div style="color:#ffffff;font-size:1.05rem;font-weight:900;line-height:1.22;text-align:center;">${descText}</div>
