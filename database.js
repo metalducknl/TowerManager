@@ -14,7 +14,7 @@ function toCamelKeys(obj) {
 let towerSdkPromise = null;
 function getTowerSdk() {
     if (!towerSdkPromise) {
-        const base = ['https:/', 'cdn.jsdelivr.net', 'npm', 'thetowersdk@0.13.0'].join('/');
+        const base = ['https:/', 'cdn.jsdelivr.net', 'npm', 'thetowersdk@0.13.0', 'dist'].join('/');
         towerSdkPromise = Promise.all([
             import(base + '/save/index.js'),
             import(base + '/data/index.js'),
