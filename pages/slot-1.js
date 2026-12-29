@@ -150,10 +150,10 @@ function renderOverviewStatisticsPage({ fullData, raw, svgs }) {
     let tierDetailModalHtml = '';
     if (selTier >= 1 && selTier <= 24) {
         const DISS_META = {
-            attack:  { name: 'Attack',           color: '#f87171', cap: 5, echoCap: 0.02 },
-            defense: { name: 'Defense',          color: '#38bdf8', cap: 5, echoCap: 0.02 },
-            utility: { name: 'Utility',          color: '#facc15', cap: 3, echoCap: 0.01 },
-            uw:      { name: 'Ultimate Weapons', color: '#c084fc', cap: 5, echoCap: 0.02 }
+            attack:  { name: 'Attack',           cap: 5, echoCap: 0.02 },
+            defense: { name: 'Defense',          cap: 5, echoCap: 0.02 },
+            utility: { name: 'Utility',          cap: 3, echoCap: 0.01 },
+            uw:      { name: 'Ultimate Weapons', cap: 5, echoCap: 0.02 }
         };
         const rawWaveMap = {
             attack:  Math.max(0, Number((Array.isArray(r.DissonanceDamageBoost) ? r.DissonanceDamageBoost[selTier] : 0)) || 0),
@@ -174,22 +174,22 @@ function renderOverviewStatisticsPage({ fullData, raw, svgs }) {
         });
 
         const colHeadersHtml = cols.map(({ meta }) => `
-            <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;">
-                <div data-diss-icon="${meta.name}" style="width:32px;height:32px;border-radius:999px;border:1px dashed rgba(148,163,184,0.28);background:rgba(15,23,42,0.7);display:flex;align-items:center;justify-content:center;"></div>
-                <span style="color:${meta.color};font-size:0.78rem;font-weight:900;line-height:1.15;">${meta.name}</span>
+            <div style="height:68px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:7px;text-align:center;">
+                <div data-diss-icon="${meta.name}" style="width:32px;height:32px;flex-shrink:0;border-radius:999px;border:1px dashed rgba(56,189,248,0.35);background:rgba(15,23,42,0.75);display:flex;align-items:center;justify-content:center;"></div>
+                <span style="color:#ffffff;font-size:0.76rem;font-weight:900;line-height:1.15;">${meta.name}</span>
             </div>
         `).join('');
 
         const waveCellsHtml = cols.map(({ wave }) => `
-            <div style="text-align:center;color:#38bdf8;font-family:Consolas,monospace;font-size:0.96rem;font-weight:900;">${wave > 0 ? wave : 0}</div>
+            <div style="text-align:center;color:#38bdf8;font-family:Consolas,monospace;font-size:0.95rem;font-weight:900;">${wave > 0 ? wave : 0}</div>
         `).join('');
 
         const multCellsHtml = cols.map(({ mult }) => `
-            <div style="text-align:center;color:#facc15;font-family:Consolas,monospace;font-size:0.96rem;font-weight:900;">x${mult.toFixed(2)}</div>
+            <div style="text-align:center;color:#38bdf8;font-family:Consolas,monospace;font-size:0.95rem;font-weight:900;">x${mult.toFixed(2)}</div>
         `).join('');
 
         const echoCellsHtml = cols.map(({ echoMult }) => `
-            <div style="text-align:center;color:#4ade80;font-family:Consolas,monospace;font-size:0.96rem;font-weight:900;">x${echoMult.toFixed(2)}</div>
+            <div style="text-align:center;color:#cbd5e1;font-family:Consolas,monospace;font-size:0.95rem;font-weight:900;">x${echoMult.toFixed(2)}</div>
         `).join('');
 
         tierDetailModalHtml = `<div onclick="if(event.target===this)window.closeSlot1TierDetail()" style="position:fixed;inset:0;z-index:9999;background:rgba(4,5,10,0.86);display:flex;align-items:center;justify-content:center;padding:16px;">
@@ -201,23 +201,24 @@ function renderOverviewStatisticsPage({ fullData, raw, svgs }) {
                     </div>
                     <button type="button" onclick="window.closeSlot1TierDetail()" style="background:#1e293b;color:#e2e8f0;border:1px solid rgba(148,163,184,0.35);border-radius:8px;padding:6px 14px;font-size:0.78rem;font-weight:900;cursor:pointer;">Close</button>
                 </div>
-                <div style="background:linear-gradient(180deg,rgba(20,28,58,0.9),rgba(11,18,34,0.95));border:1.5px solid rgba(56,189,248,0.45);border-radius:14px;padding:16px 18px;display:grid;grid-template-columns:86px 96px repeat(4,minmax(0,1fr));align-items:center;row-gap:12px;column-gap:10px;">
+                <div style="background:linear-gradient(165deg,rgba(14,30,52,0.95),rgba(7,11,22,0.98));border:1.5px solid rgba(56,189,248,0.42);border-radius:14px;padding:16px 18px;display:grid;grid-template-columns:86px 96px repeat(4,minmax(0,1fr));align-items:center;row-gap:12px;column-gap:10px;">
                     <div style="grid-row:1 / span 4;display:flex;flex-direction:column;align-items:center;justify-content:center;border-right:1px solid rgba(148,163,184,0.16);padding-right:10px;height:100%;">
                         <span style="color:#ffffff;font-size:1.05rem;font-weight:900;">Tier</span>
-                        <span style="color:#ffffff;font-size:1.65rem;font-weight:900;line-height:1.1;">${selTier}</span>
+                        <span style="color:#38bdf8;font-size:1.65rem;font-weight:900;line-height:1.1;">${selTier}</span>
                     </div>
                     <div></div>
                     ${colHeadersHtml}
-                    <div style="color:#38bdf8;font-size:0.86rem;font-weight:800;text-align:left;">Wave</div>
+                    <div style="color:#94a3b8;font-size:0.84rem;font-weight:800;text-align:left;">Wave</div>
                     ${waveCellsHtml}
-                    <div style="color:#cbd5e1;font-size:0.86rem;font-weight:800;text-align:left;">Multiplier</div>
+                    <div style="color:#94a3b8;font-size:0.84rem;font-weight:800;text-align:left;">Multiplier</div>
                     ${multCellsHtml}
-                    <div style="color:#4ade80;font-size:0.86rem;font-weight:800;text-align:left;">Echo</div>
+                    <div style="color:#94a3b8;font-size:0.84rem;font-weight:800;text-align:left;">Echo</div>
                     ${echoCellsHtml}
                 </div>
             </div>
         </div>`;
     }
+
     const renderCard = (c) => `<div style="background:linear-gradient(165deg,rgba(14,30,52,0.95),rgba(7,11,22,0.98));border:1px solid rgba(56,189,248,0.42);border-top:2.5px solid #38bdf8;box-shadow:0 0 16px rgba(56,189,248,0.14),inset 0 1px 0 rgba(125,211,252,0.16);border-radius:11px;padding:12px 8px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:5px;"><div style="height:48px;display:flex;align-items:center;justify-content:center;">${c.icon}</div><div style="color:#f8fafc;font-size:0.74rem;font-weight:800;line-height:1.15;">${c.name}</div><div style="color:#94a3b8;font-size:0.7rem;font-weight:700;font-family:Consolas,monospace;">Lifetime Earned: <span style="color:#38bdf8;font-weight:900;">${c.lte}</span></div><div style="color:#94a3b8;font-size:0.7rem;font-weight:700;font-family:Consolas,monospace;">Currently: <span style="color:#cbd5e1;font-weight:800;">${c.cur}</span></div></div>`;
 
     const subTabs = [{ key: 'currencies', label: 'View Currencies' }, { key: 'stats', label: 'Statistics' }, { key: 'tiers', label: 'Tiers (1–24)' }];
