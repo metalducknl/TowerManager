@@ -156,18 +156,13 @@ async function decodeWithSdk(rawJsonStr) {
             workshop.definitions = data.getWorkshopStatDefinitions().map(({ levels, ...meta }) => meta);
         }
         const safeCall = (fn, ...args) => { try { return typeof fn === 'function' ? fn(...args) : null; } catch (_) { return null; } };
-                const collectedThemeNames = safeCall(save.readCollectedThemeNamesFromSaveRoot, parsed) || [];
-        const collectedSet = new Set(
-            (Array.isArray(collectedThemeNames) ? collectedThemeNames : []).map((n) => String(n).trim().toLowerCase())
-        );
-        const buildThemeList = (catalogArr, eqIdx) => {
-            const list = Array.isArray(catalogArr) ? catalogArr : [];
-            return list.map((item, idx) => {
-                const name = typeof item === 'string' ? item : String(item?.name || item?.title || `Item #${idx}`);
-                const eventName = typeof item === 'object' && item?.event ? item.event : '';
-                return { index: idx, name, event: eventName, unlocked: collectedSet.has(name.trim().toLowerCase()), selected: idx === eqIdx };
-            });
-        };
+        const collectedThemeNames = safeCall(save.readCollectedThemeNamesFromSaveRoot, parsed) || [];
+        const collectedSet = new Set((Array.isArray(collectedThemeNames) ? collectedThemeNames : []).map((n) => String(n).trim().toLowerCase()));
+        const buildThemeList = (catalogArr, eqIdx) => (Array.isArray(catalogArr) ? catalogArr : []).map((item, idx) => {
+            const name = typeof item === 'string' ? item : String(item?.name || item?.title || `Item #${idx}`);
+            const eventName = typeof item === 'object' && item?.event ? item.event : '';
+            return { index: idx, name, event: eventName, unlocked: collectedSet.has(name.trim().toLowerCase()), selected: idx === eqIdx };
+        });
         const themesData = {
             collectedNames: collectedThemeNames,
             towerSkins: buildThemeList(data.THEMES, Number(parsed.towerSkinIndex ?? -1)),
