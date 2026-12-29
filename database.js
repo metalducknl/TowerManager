@@ -42,7 +42,7 @@ async function decodeWithSdk(rawJsonStr) {
     try {
         const rawParsed = typeof rawJsonStr === 'string' ? JSON.parse(rawJsonStr) : rawJsonStr;
         const parsed = toCamelKeys(rawParsed);
-        const { save, data } = await getTowerSdk();
+        const { save, data, mechanics } = await getTowerSdk();
         const canonSubMap = buildSubstatCanonMap(data);
 
         const modules = save.readModulesFromSaveRoot ? save.readModulesFromSaveRoot(parsed) : null;
