@@ -14,11 +14,12 @@ function toCamelKeys(obj) {
 let towerSdkPromise = null;
 function getTowerSdk() {
     if (!towerSdkPromise) {
-        towerSdkPromise = Promise.all([
-            import('./thetowersdk/save/index.js'),
-            import('./thetowersdk/data/index.js'),
-            import('./thetowersdk/mechanics/index.js')
-        ]).then(([save, data, mechanics]) => ({ save, data, mechanics }));
+        const pkgUrl = ['https:/', 'cdn.jsdelivr.net', 'npm', 'thetowersdk@0.13.0', '+esm'].join('/');
+        towerSdkPromise = import(pkgUrl).then((sdk) => ({
+            save: sdk,
+            data: sdk,
+            mechanics: sdk
+        }));
     }
     return towerSdkPromise;
 }
