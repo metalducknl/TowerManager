@@ -1,16 +1,21 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <script type="importmap">
-{
-  "imports": {
-    "zod": "https://jsdelivr.net"
-  }
-}
-</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>The Tower Progression Manager</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#38bdf8">
+<script>
+    const im = document.createElement('script');
+    im.type = 'importmap';
+    im.textContent = JSON.stringify({
+        imports: {
+            zod: ['https:/', 'cdn.jsdelivr.net', 'npm', 'zod@3.24.2', '+esm'].join('/')
+        }
+    });
+    document.head.appendChild(im);
+</script>
 <style>
 * { box-sizing: border-box; margin: 0; padding: 0; }
 body {
@@ -107,12 +112,6 @@ body {
 ::-webkit-scrollbar-corner { background: transparent; }
 </style>
 </head>
-<link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#38bdf8">
-<script src="js/remote-db.js"></script>
-<script src="js/consent-sync.js"></script>
-<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');</script>
-
 <body>
 <div id="fleetLayer" aria-hidden="true"></div>
 <div id="deathWaveRing" aria-hidden="true"></div>
@@ -147,7 +146,7 @@ body {
     </div>
     <div class="login-kicker">The Tower &bull; Command Hub</div>
     <h1>Progression Manager</h1>
-    <p>Import your exported player save file to initialize your local SQLite database and launch your dashboard.</p>
+    <p>Import your exported player save file to initialize your database and launch your dashboard.</p>
     <div class="drop-zone" id="dropZone">
         <button type="button" class="upload-btn" id="pickFileBtn" onclick="document.getElementById('fileInput').click()">Select tool_export.json</button>
         <div class="drop-hint">or drag &amp; drop your export file anywhere in this box</div>
@@ -155,7 +154,7 @@ body {
     </div>
     <div id="errorBox"></div>
     <div id="loginLeaderboard"></div>
-    <div class="login-footer">Stored locally on your PC &bull; Powered by SQLite</div>
+    <div class="login-footer">Stored locally in your browser &bull; Powered by TheTowerSDK</div>
 </div>
 <div id="loadingView"></div>
 <div id="appView">
@@ -166,19 +165,19 @@ body {
     <div class="dock-wrap">
         <div class="main-tabs" id="mainTabsRow">
             <div class="nav-item" data-group="dashboard">
-                <button type="button" class="main-tab-btn active" onclick="toggleNavDropdown('dashboard')">Tower Dashboard <span style="font-size:0.65rem;opacity:0.75;">&#9662;</span></button>
+                <button type="button" class="main-tab-btn active" onclick="toggleNavDropdown('dashboard')">Tower Dashboard <span style="font-size:0.65rem;opacity:0.75;">▾</span></button>
                 <div class="nav-dropdown" id="drop-dashboard"></div>
             </div>
             <div class="nav-item" data-group="optimizer">
-                <button type="button" class="main-tab-btn" onclick="toggleNavDropdown('optimizer')">Path to Max <span style="font-size:0.65rem;opacity:0.75;">&#9662;</span></button>
+                <button type="button" class="main-tab-btn" onclick="toggleNavDropdown('optimizer')">Path to Max <span style="font-size:0.65rem;opacity:0.75;">▾</span></button>
                 <div class="nav-dropdown" id="drop-optimizer"></div>
             </div>
             <div class="nav-item" data-group="calculators">
-                <button type="button" class="main-tab-btn" onclick="toggleNavDropdown('calculators')">Calculators &amp; Sim <span style="font-size:0.65rem;opacity:0.75;">&#9662;</span></button>
+                <button type="button" class="main-tab-btn" onclick="toggleNavDropdown('calculators')">Calculators &amp; Sim <span style="font-size:0.65rem;opacity:0.75;">▾</span></button>
                 <div class="nav-dropdown" id="drop-calculators"></div>
             </div>
             <div class="nav-item" data-group="codex">
-                <button type="button" class="main-tab-btn" onclick="toggleNavDropdown('codex')">Tower Codex &amp; Wiki <span style="font-size:0.65rem;opacity:0.75;">&#9662;</span></button>
+                <button type="button" class="main-tab-btn" onclick="toggleNavDropdown('codex')">Tower Codex &amp; Wiki <span style="font-size:0.65rem;opacity:0.75;">▾</span></button>
                 <div class="nav-dropdown" id="drop-codex"></div>
             </div>
         </div>
@@ -191,5 +190,6 @@ body {
 <script src="js/remote-db.js"></script>
 <script src="js/consent-sync.js"></script>
 <script src="app.js"></script>
+<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');</script>
 </body>
 </html>
