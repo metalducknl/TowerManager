@@ -156,6 +156,7 @@ async function decodeWithSdk(rawJsonStr) {
             workshop.definitions = data.getWorkshopStatDefinitions().map(({ levels, ...meta }) => meta);
         }
         const safeCall = (fn, ...args) => { try { return typeof fn === 'function' ? fn(...args) : null; } catch (_) { return null; } };
+
         const collectedThemeNames = safeCall(save.readCollectedThemeNamesFromSaveRoot, parsed) || [];
         const collectedSet = new Set((Array.isArray(collectedThemeNames) ? collectedThemeNames : []).map((n) => String(n).trim().toLowerCase()));
         const toList = (val) => Array.isArray(val) ? val : (val && typeof val === 'object' ? Object.values(val).flat() : []);
@@ -180,7 +181,38 @@ async function decodeWithSdk(rawJsonStr) {
             menuSkins: []
         };
 
-        
+        const labList = Array.isArray(labs?.researches) ? labs.researches : [];
+        const findEchoLvl = (kw) => {
+            const row = labList.find((l) => l && /echo|dissonan/i.test(`${l.slug || ''} ${l.displayName || ''}`) && new RegExp(kw, 'i').test(`${l.slug || ''} ${l.displayName || ''}`));
+            return Number(row?.level || 0);
+        };
+        const echoLabs = {
+            attack: findEchoLvl('attack|damage'),
+            defense: findEchoLvl('defense|health'),
+            utility: findEchoLvl('utility|coin'),
+            uw: findEchoLvl('ultimate|uw')
+        };
+        const dissWaveArrays = {
+            attack: Array.isArray(rawParsed.DissonanceDamageBoost) ? rawParsed.DissonanceDamageBoost : [],
+            defense: Array.isArray(rawParsed.DissonanceHealthBoost) ? rawParsed.DissonanceHealthBoost : [],
+            utility: Array.isArray(rawParsed.DissonanceCoinBoost) ? rawParsed.DissonanceCoinBoost : [],
+            uw: Array.isArray(rawParsed.DissonanceUltDamageBoost) ? rawParsed.DissonanceUltDamageBoost : []
+        };
+        const dissonanceByTier = {};
+        for (let t = 1; t <= 24; t++) {
+            dissonanceByTier[t] = ['attack', 'defense', 'utility', 'uw'].map((typeKey) => {
+                const allWaves = dissWaveArrays[typeKey].slice(1, 25).map((v) => Math.max(0, Number(v) || 0));
+                const wave = Math.max(0, Number(dissWaveArrays[typeKey][t]) || 0);
+                const echoLvl = echoLabs[typeKey] || 0;
+                const echoPct = typeof mechanics.computeDissonantEchoBenefitPct === 'function'
+                    ? Number(mechanics.computeDissonantEchoBenefitPct(echoLvl)) || 0
+                    : (echoLvl + 1) * 0.5;
+                const mult = typeof mechanics.dissonantBoostOfType === 'function'
+                    ? Number(mechanics.dissonantBoostOfType(typeKey, wave, allWaves, echoLvl)) || 1
+                    : 1;
+                return { typeKey, wave, mult, echoLvl, echoPct };
+            });
+        }
         const resultObj = {
             toolExport: safeCall(save.readToolExportJson, rawParsed) || rawParsed,
             playerInfo: safeCall(save.readIdsPlayerAndStuff, rawParsed) || safeCall(save.readIdsPlayerAndStuff, parsed) || rawParsed,
@@ -205,6 +237,7 @@ async function decodeWithSdk(rawJsonStr) {
             runtimeControls: safeCall(save.readRuntimeControlsFromSaveRoot, parsed),
             effectivePaths: safeCall(save.readEffectivePathsSettingsFromSaveRoot, parsed),
             dissonanceWaves: safeCall(save.readDissonanceCycleWavesFromSaveRoot, parsed),
+            dissonanceByTier,
             currentRun: safeCall(save.readCurrentRunFromSaveRoot, parsed),
             coinsPerHour: safeCall(save.computeCoinsPerHourFromSaveRoot, parsed),
             lifetime: safeCall(save.readLifetimeFromSaveRoot, parsed),
