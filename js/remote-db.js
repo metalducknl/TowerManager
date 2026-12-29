@@ -48,7 +48,7 @@
                     return {
                         ...rel,
                         name: id ? `Unknown Relic (#${id})` : 'Unknown Relic',
-                        description: String(rel.description || '').trim() || 'Nieuwe game-relic (nog niet in database)'
+                        description: String(rel.description || '').trim() || 'New game relic (not yet in database)'
                     };
                 }
 
@@ -71,10 +71,10 @@
                 <span style="color:#38bdf8;font-size:0.72rem;font-weight:900;letter-spacing:1px;text-transform:uppercase;">TowerManager Update</span>
                 <span style="background:rgba(56,189,248,0.16);border:1px solid rgba(56,189,248,0.4);color:#7dd3fc;font-family:Consolas,monospace;font-size:0.68rem;font-weight:900;padding:2px 8px;border-radius:999px;">v${updateInfo.latestVersion}</span>
             </div>
-            <div style="font-size:0.95rem;font-weight:900;">${updateInfo.title || 'Nieuwe versie beschikbaar'}</div>
-            <div style="color:#94a3b8;font-size:0.8rem;line-height:1.4;">${updateInfo.changelog || 'Er zijn nieuwe functies en tabs toegevoegd.'}</div>
+            <div style="font-size:0.95rem;font-weight:900;">${updateInfo.title || 'New version available'}</div>
+            <div style="color:#94a3b8;font-size:0.8rem;line-height:1.4;">${updateInfo.changelog || 'New features and tabs have been added.'}</div>
             <div style="display:flex;align-items:center;gap:8px;margin-top:2px;">
-                <button id="tm-btn-update-now" type="button" style="flex:1;background:#38bdf8;color:#050811;border:none;border-radius:9px;padding:8px 12px;font-size:0.8rem;font-weight:900;cursor:pointer;">Nu updaten</button>
+                <button id="tm-btn-update-now" type="button" style="flex:1;background:#38bdf8;color:#050811;border:none;border-radius:9px;padding:8px 12px;font-size:0.8rem;font-weight:900;cursor:pointer;">Update Now</button>
                 <button id="tm-btn-update-later" type="button" style="background:#1e293b;color:#cbd5e1;border:1px solid rgba(148,163,184,0.3);border-radius:9px;padding:8px 12px;font-size:0.8rem;font-weight:800;cursor:pointer;">Later</button>
             </div>
         `;
@@ -108,7 +108,7 @@
                 }
             }
         } catch (err) {
-            console.warn('Offline modus actief, lokale database cache gebruikt:', err);
+            console.warn('Offline mode active, using local database cache:', err);
         }
         return window.TOWER_REMOTE_DB;
     };
