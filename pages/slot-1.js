@@ -150,10 +150,10 @@ function renderOverviewStatisticsPage({ fullData, raw, svgs }) {
     let tierDetailModalHtml = '';
     if (selTier >= 1 && selTier <= 24) {
         const DISS_META = {
-            attack:  { name: 'Attack',           color: '#f87171', border: 'rgba(248,113,113,0.45)', bg: 'rgba(248,113,113,0.12)', cap: 5, echoCap: 0.02 },
-            defense: { name: 'Defense',          color: '#38bdf8', border: 'rgba(56,189,248,0.45)',  bg: 'rgba(56,189,248,0.12)',  cap: 5, echoCap: 0.02 },
-            utility: { name: 'Utility',          color: '#facc15', border: 'rgba(250,204,21,0.45)',  bg: 'rgba(250,204,21,0.12)',  cap: 3, echoCap: 0.01 },
-            uw:      { name: 'Ultimate Weapons', color: '#c084fc', border: 'rgba(192,132,252,0.45)', bg: 'rgba(192,132,252,0.12)', cap: 5, echoCap: 0.02 }
+            attack:  { name: 'Attack',           color: '#f87171', cap: 5, echoCap: 0.02 },
+            defense: { name: 'Defense',          color: '#38bdf8', cap: 5, echoCap: 0.02 },
+            utility: { name: 'Utility',          color: '#facc15', cap: 3, echoCap: 0.01 },
+            uw:      { name: 'Ultimate Weapons', color: '#c084fc', cap: 5, echoCap: 0.02 }
         };
         const rawWaveMap = {
             attack:  Math.max(0, Number((Array.isArray(r.DissonanceDamageBoost) ? r.DissonanceDamageBoost[selTier] : 0)) || 0),
@@ -162,7 +162,7 @@ function renderOverviewStatisticsPage({ fullData, raw, svgs }) {
             uw:      Math.max(0, Number((Array.isArray(r.DissonanceUltDamageBoost) ? r.DissonanceUltDamageBoost[selTier] : 0)) || 0)
         };
         const sdkTierRows = Array.isArray(sdk.dissonanceByTier?.[selTier]) ? sdk.dissonanceByTier[selTier] : [];
-        const rows = ['attack', 'defense', 'utility', 'uw'].map((k) => {
+        const cols = ['attack', 'defense', 'utility', 'uw'].map((k) => {
             const meta = DISS_META[k];
             const fromSdk = sdkTierRows.find((x) => x && x.typeKey === k);
             const wave = fromSdk ? Number(fromSdk.wave) || 0 : rawWaveMap[k];
@@ -170,12 +170,53 @@ function renderOverviewStatisticsPage({ fullData, raw, svgs }) {
             const waveFrac = Math.min(5000, Math.max(0, wave)) / 5000;
             const mult = Math.min(meta.cap, Math.max(1, 1 + waveFrac * (meta.cap - 1)));
             const echoMult = Math.max(0, waveFrac * meta.echoCap * (echoLvl + 1));
-            return { meta, wave, mult, echoMult, echoLvl };
+            return { k, meta, wave, mult, echoMult, echoLvl };
         });
 
-        const dissCardsHtml = rows.map(({ meta, wave, mult, echoMult, echoLvl }) => `<div style="background:linear-gradient(165deg,#0f172a,#090f1d);border:1.5px solid ${wave > 0 ? meta.border : 'rgba(100,116,139,0.25)'};border-left:4px solid ${wave > 0 ? meta.color : '#475569'};border-radius:12px;padding:12px 15px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;opacity:${wave > 0 ? '1' : '0.55'};"><div style="display:flex;flex-direction:column;gap:3px;min-width:165px;"><span style="color:${meta.color};font-size:0.92rem;font-weight:900;">${meta.name}</span><span style="color:#94a3b8;font-family:Consolas,monospace;font-size:0.75rem;font-weight:800;">Highest Wave: <strong style="color:#ffffff;">${wave > 0 ? wave.toLocaleString() : '0'}</strong></span></div><div style="display:flex;align-items:center;gap:10px;font-family:Consolas,monospace;font-size:0.78rem;font-weight:900;"><div style="background:${meta.bg};border:1px solid ${meta.border};border-radius:8px;padding:6px 12px;text-align:right;min-width:96px;"><div style="color:#94a3b8;font-size:0.62rem;text-transform:uppercase;">Multiplier</div><div style="color:${meta.color};font-size:0.92rem;">x${mult.toFixed(2)}</div></div><div style="background:#0b1222;border:1px solid rgba(148,163,184,0.22);border-radius:8px;padding:6px 12px;text-align:right;min-width:96px;"><div style="color:#94a3b8;font-size:0.62rem;text-transform:uppercase;">Echo ${echoLvl > 0 ? `(Lv.${echoLvl})` : ''}</div><div style="color:#4ade80;font-size:0.92rem;">x${echoMult.toFixed(2)}</div></div></div></div>`).join('');
+        const colHeadersHtml = cols.map(({ meta }) => `
+            <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;">
+                <div data-diss-icon="${meta.name}" style="width:32px;height:32px;border-radius:999px;border:1px dashed rgba(148,163,184,0.28);background:rgba(15,23,42,0.7);display:flex;align-items:center;justify-content:center;"></div>
+                <span style="color:${meta.color};font-size:0.78rem;font-weight:900;line-height:1.15;">${meta.name}</span>
+            </div>
+        `).join('');
 
-        tierDetailModalHtml = `<div onclick="if(event.target===this)window.closeSlot1TierDetail()" style="position:fixed;inset:0;z-index:9999;background:rgba(4,5,10,0.86);display:flex;align-items:center;justify-content:center;padding:16px;"><div style="width:100%;max-width:580px;max-height:85vh;overflow-y:auto;background:linear-gradient(180deg,#0f172a,#080d1a);border:1.5px solid #38bdf8;border-top:3px solid #38bdf8;border-radius:16px;padding:20px 22px;box-shadow:0 24px 60px rgba(0,0,0,0.85);display:flex;flex-direction:column;gap:14px;text-align:left;"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid rgba(148,163,184,0.16);padding-bottom:10px;"><div><div style="color:#38bdf8;font-size:0.68rem;font-weight:900;letter-spacing:1.2px;text-transform:uppercase;">Dissonance Runs</div><h3 style="margin:0;color:#ffffff;font-size:1.3rem;font-weight:900;">Tier ${selTier} &bull; Dissonance Overview</h3></div><button type="button" onclick="window.closeSlot1TierDetail()" style="background:#1e293b;color:#e2e8f0;border:1px solid rgba(148,163,184,0.35);border-radius:8px;padding:6px 14px;font-size:0.78rem;font-weight:900;cursor:pointer;">Close</button></div><div style="display:flex;flex-direction:column;gap:9px;">${dissCardsHtml}</div></div></div>`;
+        const waveCellsHtml = cols.map(({ wave }) => `
+            <div style="text-align:center;color:#38bdf8;font-family:Consolas,monospace;font-size:0.96rem;font-weight:900;">${wave > 0 ? wave : 0}</div>
+        `).join('');
+
+        const multCellsHtml = cols.map(({ mult }) => `
+            <div style="text-align:center;color:#facc15;font-family:Consolas,monospace;font-size:0.96rem;font-weight:900;">x${mult.toFixed(2)}</div>
+        `).join('');
+
+        const echoCellsHtml = cols.map(({ echoMult }) => `
+            <div style="text-align:center;color:#4ade80;font-family:Consolas,monospace;font-size:0.96rem;font-weight:900;">x${echoMult.toFixed(2)}</div>
+        `).join('');
+
+        tierDetailModalHtml = `<div onclick="if(event.target===this)window.closeSlot1TierDetail()" style="position:fixed;inset:0;z-index:9999;background:rgba(4,5,10,0.86);display:flex;align-items:center;justify-content:center;padding:16px;">
+            <div style="width:100%;max-width:680px;background:linear-gradient(180deg,#0f172a,#080d1a);border:1.5px solid #38bdf8;border-top:3px solid #38bdf8;border-radius:16px;padding:20px 22px;box-shadow:0 24px 60px rgba(0,0,0,0.85);display:flex;flex-direction:column;gap:16px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid rgba(148,163,184,0.16);padding-bottom:10px;">
+                    <div style="text-align:left;">
+                        <div style="color:#38bdf8;font-size:0.68rem;font-weight:900;letter-spacing:1.2px;text-transform:uppercase;">Dissonance Runs</div>
+                        <h3 style="margin:0;color:#ffffff;font-size:1.25rem;font-weight:900;">Tier ${selTier} &bull; Dissonance Breakdown</h3>
+                    </div>
+                    <button type="button" onclick="window.closeSlot1TierDetail()" style="background:#1e293b;color:#e2e8f0;border:1px solid rgba(148,163,184,0.35);border-radius:8px;padding:6px 14px;font-size:0.78rem;font-weight:900;cursor:pointer;">Close</button>
+                </div>
+                <div style="background:linear-gradient(180deg,rgba(20,28,58,0.9),rgba(11,18,34,0.95));border:1.5px solid rgba(56,189,248,0.45);border-radius:14px;padding:16px 18px;display:grid;grid-template-columns:86px 96px repeat(4,minmax(0,1fr));align-items:center;row-gap:12px;column-gap:10px;">
+                    <div style="grid-row:1 / span 4;display:flex;flex-direction:column;align-items:center;justify-content:center;border-right:1px solid rgba(148,163,184,0.16);padding-right:10px;height:100%;">
+                        <span style="color:#ffffff;font-size:1.05rem;font-weight:900;">Tier</span>
+                        <span style="color:#ffffff;font-size:1.65rem;font-weight:900;line-height:1.1;">${selTier}</span>
+                    </div>
+                    <div></div>
+                    ${colHeadersHtml}
+                    <div style="color:#38bdf8;font-size:0.86rem;font-weight:800;text-align:left;">Wave</div>
+                    ${waveCellsHtml}
+                    <div style="color:#cbd5e1;font-size:0.86rem;font-weight:800;text-align:left;">Multiplier</div>
+                    ${multCellsHtml}
+                    <div style="color:#4ade80;font-size:0.86rem;font-weight:800;text-align:left;">Echo</div>
+                    ${echoCellsHtml}
+                </div>
+            </div>
+        </div>`;
     }
     const renderCard = (c) => `<div style="background:linear-gradient(165deg,rgba(14,30,52,0.95),rgba(7,11,22,0.98));border:1px solid rgba(56,189,248,0.42);border-top:2.5px solid #38bdf8;box-shadow:0 0 16px rgba(56,189,248,0.14),inset 0 1px 0 rgba(125,211,252,0.16);border-radius:11px;padding:12px 8px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:5px;"><div style="height:48px;display:flex;align-items:center;justify-content:center;">${c.icon}</div><div style="color:#f8fafc;font-size:0.74rem;font-weight:800;line-height:1.15;">${c.name}</div><div style="color:#94a3b8;font-size:0.7rem;font-weight:700;font-family:Consolas,monospace;">Lifetime Earned: <span style="color:#38bdf8;font-weight:900;">${c.lte}</span></div><div style="color:#94a3b8;font-size:0.7rem;font-weight:700;font-family:Consolas,monospace;">Currently: <span style="color:#cbd5e1;font-weight:800;">${c.cur}</span></div></div>`;
 
