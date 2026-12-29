@@ -202,10 +202,10 @@ function renderOverviewStatisticsPage({ fullData, raw, svgs }) {
     let tierDetailModalHtml = '';
     if (selTier >= 1 && selTier <= 24) {
         const DISS_META = {
-            attack:  { name: 'Attack',           color: '#f87171', border: 'rgba(248,113,113,0.45)', bg: 'rgba(248,113,113,0.12)' },
-            defense: { name: 'Defense',          color: '#38bdf8', border: 'rgba(56,189,248,0.45)',  bg: 'rgba(56,189,248,0.12)' },
-            utility: { name: 'Utility',          color: '#facc15', border: 'rgba(250,204,21,0.45)',  bg: 'rgba(250,204,21,0.12)' },
-            uw:      { name: 'Ultimate Weapons', color: '#c084fc', border: 'rgba(192,132,252,0.45)', bg: 'rgba(192,132,252,0.12)' }
+            attack:  { name: 'Attack',           color: '#f87171', border: 'rgba(248,113,113,0.45)', bg: 'rgba(248,113,113,0.12)', factor: 4, cap: 5 },
+            defense: { name: 'Defense',          color: '#38bdf8', border: 'rgba(56,189,248,0.45)',  bg: 'rgba(56,189,248,0.12)',  factor: 4, cap: 5 },
+            utility: { name: 'Utility',          color: '#facc15', border: 'rgba(250,204,21,0.45)',  bg: 'rgba(250,204,21,0.12)',  factor: 2, cap: 3 },
+            uw:      { name: 'Ultimate Weapons', color: '#c084fc', border: 'rgba(192,132,252,0.45)', bg: 'rgba(192,132,252,0.12)', factor: 4, cap: 5 }
         };
         const rawWaveMap = {
             attack:  Math.max(0, Number((Array.isArray(r.DissonanceDamageBoost) ? r.DissonanceDamageBoost[selTier] : 0)) || 0),
@@ -215,15 +215,19 @@ function renderOverviewStatisticsPage({ fullData, raw, svgs }) {
         };
         const sdkTierRows = Array.isArray(sdk.dissonanceByTier?.[selTier]) ? sdk.dissonanceByTier[selTier] : [];
         const rows = ['attack', 'defense', 'utility', 'uw'].map((k) => {
+            const meta = DISS_META[k];
             const fromSdk = sdkTierRows.find((x) => x && x.typeKey === k);
             const wave = fromSdk ? Number(fromSdk.wave) || 0 : rawWaveMap[k];
-            const echoPct = fromSdk ? Number(fromSdk.echoPct) || 0 : 0;
             const echoLvl = fromSdk ? Number(fromSdk.echoLvl) || 0 : 0;
-            const mult = fromSdk ? Number(fromSdk.mult) || 1 : 1;
-            return { k, meta: DISS_META[k], wave, mult, echoPct, echoLvl };
+            const echoPct = fromSdk ? Number(fromSdk.echoPct) || 0 : (echoLvl + 1) * 0.5;
+            const cappedWave = Math.min(5000, Math.max(0, wave));
+            const rawSingleMult = 1 + (cappedWave / 5000) * (meta.cap - 1);
+            const mult = Math.min(meta.cap, Math.max(1, rawSingleMult));
+            const tierEchoContributionPct = (mult - 1) * (echoPct / 100) * 100;
+            return { k, meta, wave, mult, tierEchoContributionPct, echoLvl };
         });
 
-        const dissCardsHtml = rows.map(({ meta, wave, mult, echoPct, echoLvl }) => `
+        const dissCardsHtml = rows.map(({ meta, wave, mult, tierEchoContributionPct, echoLvl }) => `
             <div style="background:linear-gradient(165deg,#0f172a,#090f1d);border:1.5px solid ${wave > 0 ? meta.border : 'rgba(100,116,139,0.25)'};border-left:4px solid ${wave > 0 ? meta.color : '#475569'};border-radius:12px;padding:12px 15px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;opacity:${wave > 0 ? '1' : '0.55'};">
                 <div style="display:flex;flex-direction:column;gap:3px;min-width:165px;">
                     <span style="color:${meta.color};font-size:0.92rem;font-weight:900;">${meta.name}</span>
@@ -236,7 +240,7 @@ function renderOverviewStatisticsPage({ fullData, raw, svgs }) {
                     </div>
                     <div style="background:#0b1222;border:1px solid rgba(148,163,184,0.22);border-radius:8px;padding:6px 12px;text-align:right;min-width:96px;">
                         <div style="color:#94a3b8;font-size:0.62rem;text-transform:uppercase;">Echo ${echoLvl > 0 ? `(Lv.${echoLvl})` : ''}</div>
-                        <div style="color:#4ade80;font-size:0.92rem;">+${echoPct.toFixed(1)}%</div>
+                        <div style="color:#4ade80;font-size:0.92rem;">+${tierEchoContributionPct.toFixed(2)}%</div>
                     </div>
                 </div>
             </div>
