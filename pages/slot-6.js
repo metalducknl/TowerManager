@@ -318,8 +318,20 @@ window.TOWER_PAGES.slot6 = function renderModulesPage({ raw, fullData, svgs, dev
             ${isEmptySlot ? '' : `<div style="position:absolute;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;pointer-events:none;">${innerHtml}</div>`}
         </div>`;
     };
+    
+    const getRarityMaxLevelCap = (rarityLabel) => {
+        const clean = String(rarityLabel || '').toLowerCase().replace(/\s*\+.*/, '').trim();
+        if (clean === 'common') return 20;
+        if (clean === 'rare') return 40;
+        if (clean === 'epic') return 60;
+        if (clean === 'legendary') return 100;
+        if (clean === 'mythic') return 140;
+        return 300;
+    };
+
     const renderSubEffectsHtml = (mod) => {
-        const maxActive = getMaxSubSlots(mod.level);
+        const effectiveLv = Math.min(Number(mod.level) || 0, getRarityMaxLevelCap(mod.rarityLabel));
+        const maxActive = getMaxSubSlots(effectiveLv);
         const effects = Array.isArray(mod.resolvedEffects) ? mod.resolvedEffects : [];
         const subRarityTiers = ['Common', 'Rare', 'Epic', 'Legendary', 'Mythic', 'Ancestral'];
         const maxModTier = getBaseRarityTier(mod.rarityLabel);
