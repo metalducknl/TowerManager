@@ -41,9 +41,7 @@
         if (window.getTowerDataConsent() !== 'granted') return;
         let queue = [];
         try { queue = JSON.parse(localStorage.getItem(QUEUE_KEY) || '[]'); } catch { queue = []; }
-        if (!Array.isArray(queue) || queue.length === 0) return;
-
-        if (!SUPABASE_URL || !SUPABASE_ANON_KEY) return;
+        if (!Array.isArray(queue) || queue.length === 0 || !SUPABASE_URL || !SUPABASE_ANON_KEY) return;
 
         try {
             const res = await fetch(`${SUPABASE_URL}/rest/v1/player_exports`, {
@@ -84,19 +82,21 @@
         overlay.innerHTML = `
             <div style="width:100%;max-width:480px;background:linear-gradient(180deg,#0f172a,#080d1a);border:1.5px solid #38bdf8;border-top:3px solid #38bdf8;border-radius:16px;padding:22px 24px;box-shadow:0 24px 60px rgba(0,0,0,0.85);color:#e2e8f0;display:flex;flex-direction:column;gap:14px;">
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-                    <span style="color:#38bdf8;font-size:0.72rem;font-weight:900;letter-spacing:1.2px;text-transform:uppercase;">TowerManager &bull; Data &amp; Privacy</span>
-                    <span style="background:rgba(56,189,248,0.14);border:1px solid rgba(56,189,248,0.35);color:#7dd3fc;font-size:0.68rem;font-weight:800;padding:2px 8px;border-radius:999px;">Optional</span>
+                    <span style="color:#38bdf8;font-size:0.72rem;font-weight:900;letter-spacing:1.2px;text-transform:uppercase;">TOWERMANAGER &bull; PRIVACY</span>
+                    <span style="background:rgba(56,189,248,0.14);border:1px solid rgba(56,189,248,0.35);color:#7dd3fc;font-size:0.68rem;font-weight:800;padding:2px 10px;border-radius:999px;">First Launch</span>
                 </div>
-                <h3 style="margin:0;color:#ffffff;font-size:1.15rem;font-weight:900;">Share anonymous progression data?</h3>
+                <h3 style="margin:0;color:#ffffff;font-size:1.18rem;font-weight:900;">Store your game progression data?</h3>
                 <p style="margin:0;color:#94a3b8;font-size:0.84rem;line-height:1.5;">
-                    Your save file always stays locally in your browser. If you opt in, anonymized progression stats (such as highest tier/wave, unlocked cards, and relics) may be synced to improve community leaderboards and meta analytics.
+                    To save your progress and restore it across sessions, TowerManager <strong style="color:#e2e8f0;">only stores your in-game progression data</strong> (how far you are in the game: stats, labs, cards, modules, and relics).
                 </p>
-                <div style="background:#0b1222;border:1px solid rgba(148,163,184,0.2);border-radius:10px;padding:10px 12px;font-size:0.78rem;color:#cbd5e1;line-height:1.45;">
-                    <strong style="color:#38bdf8;">Privacy guarantee:</strong> No personal account credentials are shared, and you can change this preference anytime.
+                <div style="background:#0b1222;border:1px solid rgba(148,163,184,0.2);border-radius:10px;padding:10px 14px;font-size:0.78rem;color:#cbd5e1;line-height:1.5;">
+                    &bull; <strong style="color:#ffffff;">No</strong> passwords, email addresses, or personal data are ever collected or stored.<br>
+                    &bull; Only pure <strong style="color:#38bdf8;">in-game progression</strong> (tier, waves, upgrades, and unlocks) is included.<br>
+                    &bull; If you decline, everything stays 100% locally on your own device.
                 </div>
                 <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:4px;">
-                    <button id="tm-consent-accept" type="button" style="flex:1;min-width:160px;background:#38bdf8;color:#050811;border:none;border-radius:9px;padding:10px 14px;font-size:0.84rem;font-weight:900;cursor:pointer;">Agree &amp; Share Data</button>
-                    <button id="tm-consent-decline" type="button" style="flex:1;min-width:160px;background:#1e293b;color:#cbd5e1;border:1px solid rgba(148,163,184,0.3);border-radius:9px;padding:10px 14px;font-size:0.84rem;font-weight:800;cursor:pointer;">No, Keep Local Only</button>
+                    <button id="tm-consent-accept" type="button" style="flex:2;min-width:170px;background:#38bdf8;color:#050811;border:none;border-radius:10px;padding:11px 16px;font-size:0.86rem;font-weight:900;cursor:pointer;">Agree &amp; Save</button>
+                    <button id="tm-consent-decline" type="button" style="flex:1;min-width:120px;background:#1e293b;color:#cbd5e1;border:1px solid rgba(148,163,184,0.3);border-radius:10px;padding:11px 14px;font-size:0.86rem;font-weight:800;cursor:pointer;">Local Only</button>
                 </div>
             </div>
         `;
