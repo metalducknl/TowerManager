@@ -359,25 +359,26 @@ const NAV_GROUPS = {
         { slot: 5, label: 'Workshop' },
         { slot: 6, label: 'Modules' },
         { slot: 7, label: 'Bots & Guardians' },
-        { slot: 8, label: 'Relics & Themes' }
+        { slot: 8, label: 'Relics & Themes' },
+        { slot: 9, label: 'Vault & Harmony' }
     ],
     optimizer: [
-        { slot: 9, label: 'Lab Priority' },
-        { slot: 10, label: 'Workshop ROI' },
-        { slot: 11, label: 'Stone & UW Planner' },
-        { slot: 12, label: 'Card Mastery Path' }
+        { slot: 10, label: 'Lab Priority' },
+        { slot: 11, label: 'Workshop ROI' },
+        { slot: 12, label: 'Stone & UW Planner' },
+        { slot: 13, label: 'Card Mastery Path' }
     ],
     calculators: [
-        { slot: 13, label: 'UW Sync & Stone Calc' },
-        { slot: 14, label: 'Lab Speed & Cell Calc' },
-        { slot: 15, label: 'Card & Gem Calc' },
-        { slot: 16, label: 'Module Reroll Sim' }
+        { slot: 14, label: 'UW Sync & Stone Calc' },
+        { slot: 15, label: 'Lab Speed & Cell Calc' },
+        { slot: 16, label: 'Card & Gem Calc' },
+        { slot: 17, label: 'Module Reroll Sim' }
     ],
     codex: [
-        { slot: 17, label: 'UW & Bot Tables' },
-        { slot: 18, label: 'Module Rarities & Caps' },
-        { slot: 19, label: 'Lab & Workshop Costs' },
-        { slot: 20, label: 'Game Mechanics' }
+        { slot: 18, label: 'UW & Bot Tables' },
+        { slot: 19, label: 'Module Rarities & Caps' },
+        { slot: 20, label: 'Lab & Workshop Costs' },
+        { slot: 21, label: 'Game Mechanics' }
     ]
 };
 
