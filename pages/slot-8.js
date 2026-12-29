@@ -41,7 +41,7 @@ function renderThemesAndRelicsPage({ raw, fullData, svgs, devMode }) {
 
     const activeThemeFilter = window.__S8_THEME_FILTER || 'ALL';
     const themeQuery = String(window.__S8_THEME_QUERY || '').trim().toLowerCase();
-    const baseThemeRows = isAdminActive ? allThemeRows : allThemeRows.filter((it) => it && it.unlocked);
+    const baseThemeRows = allThemeRows;
     const filteredThemeRows = baseThemeRows
         .filter((it) => (activeThemeFilter === 'ALL' || it.catId === activeThemeFilter) && (!themeQuery || `${it.name || ''} ${it.event || ''} ${it.catLabel || ''}`.toLowerCase().includes(themeQuery)))
         .slice()
