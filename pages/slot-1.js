@@ -201,55 +201,61 @@ function renderOverviewStatisticsPage({ fullData, raw, svgs }) {
     const selTier = Number(window.__S1_SELECTED_TIER);
     let tierDetailModalHtml = '';
     if (selTier >= 1 && selTier <= 24) {
-        const d = buildTierMetrics(selTier);
-        const detailItems = [
-            { label: 'Highest Wave', value: d.bestWave > 0 ? d.bestWave.toLocaleString() : '0', color: '#ffffff' },
-            { label: 'Rounds Started', value: d.roundsStarted.toLocaleString(), color: '#cbd5e1' },
-            { label: 'Best Run Coins', value: d.bestCoinsTier > 0 ? fmtVal(d.bestCoinsTier) : '—', color: '#38bdf8' },
-            { label: 'Best Run Cells', value: d.bestCellsTier > 0 ? fmtVal(d.bestCellsTier) : '—', color: '#4ade80' },
-            { label: 'Avg Coin / Hour', value: d.coinPerHour > 0 ? fmtVal(d.coinPerHour) : '—', color: '#38bdf8' },
-            { label: 'Avg Cells / Hour', value: d.cellsPerHour > 0 ? fmtVal(d.cellsPerHour) : '—', color: '#4ade80' },
-            { label: 'Peak Run Coin / H', value: d.bestRunCoinH > 0 ? fmtVal(d.bestRunCoinH) : '—', color: '#7dd3fc' },
-            { label: 'Peak Run Cells / H', value: d.bestRunCellH > 0 ? fmtVal(d.bestRunCellH) : '—', color: '#86efac' },
-            { label: 'Cycle Highest Wave', value: d.cycleWave > 0 ? d.cycleWave.toLocaleString() : '—', color: '#facc15' },
-            { label: 'Dissonance Boost', value: d.dissonanceRaw > 0 ? `${(d.dissonanceRaw / 1000).toFixed(3)}x` : '1.000x', color: '#c084fc' }
-        ];
+        const DISS_META = {
+            attack:  { name: 'Damage Dissonance',          color: '#f87171', border: 'rgba(248,113,113,0.45)', bg: 'rgba(248,113,113,0.12)' },
+            defense: { name: 'Health Dissonance',          color: '#38bdf8', border: 'rgba(56,189,248,0.45)',  bg: 'rgba(56,189,248,0.12)' },
+            utility: { name: 'Coin Dissonance',            color: '#facc15', border: 'rgba(250,204,21,0.45)',  bg: 'rgba(250,204,21,0.12)' },
+            uw:      { name: 'Ultimate Damage Dissonance', color: '#c084fc', border: 'rgba(192,132,252,0.45)', bg: 'rgba(192,132,252,0.12)' }
+        };
+        const rawWaveMap = {
+            attack:  Math.max(0, Number((Array.isArray(r.DissonanceDamageBoost) ? r.DissonanceDamageBoost[selTier] : 0)) || 0),
+            defense: Math.max(0, Number((Array.isArray(r.DissonanceHealthBoost) ? r.DissonanceHealthBoost[selTier] : 0)) || 0),
+            utility: Math.max(0, Number((Array.isArray(r.DissonanceCoinBoost) ? r.DissonanceCoinBoost[selTier] : 0)) || 0),
+            uw:      Math.max(0, Number((Array.isArray(r.DissonanceUltDamageBoost) ? r.DissonanceUltDamageBoost[selTier] : 0)) || 0)
+        };
+        const sdkTierRows = Array.isArray(sdk.dissonanceByTier?.[selTier]) ? sdk.dissonanceByTier[selTier] : null;
+        const rows = ['attack', 'defense', 'utility', 'uw'].map((k) => {
+            const fromSdk = sdkTierRows ? sdkTierRows.find((x) => x && x.typeKey === k) : null;
+            const wave = fromSdk ? Number(fromSdk.wave) || 0 : rawWaveMap[k];
+            const echoPct = fromSdk ? Number(fromSdk.echoPct) || 0 : 0;
+            const echoLvl = fromSdk ? Number(fromSdk.echoLvl) || 0 : 0;
+            const factor = { attack: 4, defense: 4, utility: 2, uw: 4 }[k];
+            const mult = fromSdk && Number(fromSdk.mult) > 0
+                ? Number(fromSdk.mult)
+                : (wave > 0 ? 1 + (wave / 1000) * factor * (1 + echoPct / 100) : 1);
+            return { k, meta: DISS_META[k], wave, mult, echoPct, echoLvl };
+        });
 
-        const detailCardsHtml = detailItems.map((it) => `
-            <div style="background:#0b1222;border:1px solid rgba(56,189,248,0.25);border-radius:10px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px;">
-                <span style="color:#94a3b8;font-size:0.75rem;font-weight:800;">${it.label}</span>
-                <span style="color:${it.color};font-family:Consolas,monospace;font-size:0.84rem;font-weight:900;">${it.value}</span>
+        const dissCardsHtml = rows.map(({ meta, wave, mult, echoPct, echoLvl }) => `
+            <div style="background:linear-gradient(165deg,#0f172a,#090f1d);border:1.5px solid ${wave > 0 ? meta.border : 'rgba(100,116,139,0.25)'};border-left:4px solid ${wave > 0 ? meta.color : '#475569'};border-radius:12px;padding:12px 15px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;opacity:${wave > 0 ? '1' : '0.55'};">
+                <div style="display:flex;flex-direction:column;gap:3px;min-width:170px;">
+                    <span style="color:${meta.color};font-size:0.88rem;font-weight:900;">${meta.name}</span>
+                    <span style="color:#94a3b8;font-family:Consolas,monospace;font-size:0.75rem;font-weight:800;">Highest Wave: <strong style="color:#ffffff;">${wave > 0 ? wave.toLocaleString() : '0'}</strong></span>
+                </div>
+                <div style="display:flex;align-items:center;gap:12px;font-family:Consolas,monospace;font-size:0.78rem;font-weight:900;">
+                    <div style="background:${meta.bg};border:1px solid ${meta.border};border-radius:8px;padding:6px 11px;text-align:right;">
+                        <div style="color:#94a3b8;font-size:0.64rem;text-transform:uppercase;">Multiplier</div>
+                        <div style="color:${meta.color};font-size:0.9rem;">${mult.toFixed(3)}x</div>
+                    </div>
+                    <div style="background:#0b1222;border:1px solid rgba(148,163,184,0.22);border-radius:8px;padding:6px 11px;text-align:right;">
+                        <div style="color:#94a3b8;font-size:0.64rem;text-transform:uppercase;">Echo ${echoLvl > 0 ? `(Lv.${echoLvl})` : ''}</div>
+                        <div style="color:#4ade80;font-size:0.9rem;">+${echoPct.toFixed(1)}%</div>
+                    </div>
+                </div>
             </div>
         `).join('');
 
-        const recentRunsHtml = d.recentRuns.length === 0
-            ? `<div style="color:#64748b;font-size:0.78rem;font-weight:700;padding:8px 0;">No recent battle runs recorded on Tier ${selTier} in this export.</div>`
-            : d.recentRuns.slice(0, 6).map((run) => {
-                const hrs = (Number(run.realTime) || 0) / 3600;
-                const durStr = hrs > 0 ? `${hrs.toFixed(1)}h` : '—';
-                const wv = Number(run.wave ?? run.highestWave ?? 0);
-                const dateStr = run.battleDate ? String(run.battleDate).slice(0, 10) : '';
-                return `<div style="background:#090f1d;border:1px solid rgba(148,163,184,0.18);border-radius:8px;padding:7px 11px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;font-family:Consolas,monospace;font-size:0.74rem;">
-                    <span style="color:#cbd5e1;font-weight:800;">${dateStr || 'Run'} &bull; Wave ${wv > 0 ? wv.toLocaleString() : '—'} (${durStr})</span>
-                    <span style="color:#38bdf8;font-weight:900;">Coins: ${fmtVal(run.coinsEarned || 0)} <span style="color:#4ade80;margin-left:8px;">Cells: ${fmtVal(run.cellsEarned || 0)}</span></span>
-                </div>`;
-            }).join('');
-
         tierDetailModalHtml = `<div onclick="if(event.target===this)window.closeSlot1TierDetail()" style="position:fixed;inset:0;z-index:9999;background:rgba(4,5,10,0.86);display:flex;align-items:center;justify-content:center;padding:16px;">
-            <div style="width:100%;max-width:620px;max-height:85vh;overflow-y:auto;background:linear-gradient(180deg,#0f172a,#080d1a);border:1.5px solid #38bdf8;border-top:3px solid #38bdf8;border-radius:16px;padding:20px 22px;box-shadow:0 24px 60px rgba(0,0,0,0.85);display:flex;flex-direction:column;gap:14px;text-align:left;">
+            <div style="width:100%;max-width:580px;max-height:85vh;overflow-y:auto;background:linear-gradient(180deg,#0f172a,#080d1a);border:1.5px solid #38bdf8;border-top:3px solid #38bdf8;border-radius:16px;padding:20px 22px;box-shadow:0 24px 60px rgba(0,0,0,0.85);display:flex;flex-direction:column;gap:14px;text-align:left;">
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid rgba(148,163,184,0.16);padding-bottom:10px;">
                     <div>
-                        <div style="color:#38bdf8;font-size:0.68rem;font-weight:900;letter-spacing:1.2px;text-transform:uppercase;">Tier Breakdown</div>
-                        <h3 style="margin:0;color:#ffffff;font-size:1.3rem;font-weight:900;">Tier ${selTier} &bull; Detailed Stats</h3>
+                        <div style="color:#38bdf8;font-size:0.68rem;font-weight:900;letter-spacing:1.2px;text-transform:uppercase;">Dissonance Runs</div>
+                        <h3 style="margin:0;color:#ffffff;font-size:1.3rem;font-weight:900;">Tier ${selTier} &bull; Dissonance Overview</h3>
                     </div>
                     <button type="button" onclick="window.closeSlot1TierDetail()" style="background:#1e293b;color:#e2e8f0;border:1px solid rgba(148,163,184,0.35);border-radius:8px;padding:6px 14px;font-size:0.78rem;font-weight:900;cursor:pointer;">Close</button>
                 </div>
-                <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;">
-                    ${detailCardsHtml}
-                </div>
-                <div style="display:flex;flex-direction:column;gap:6px;">
-                    <div style="color:#94a3b8;font-size:0.74rem;font-weight:900;text-transform:uppercase;letter-spacing:0.8px;">Recent Runs on Tier ${selTier}</div>
-                    ${recentRunsHtml}
+                <div style="display:flex;flex-direction:column;gap:9px;">
+                    ${dissCardsHtml}
                 </div>
             </div>
         </div>`;
