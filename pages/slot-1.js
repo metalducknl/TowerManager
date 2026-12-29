@@ -178,7 +178,7 @@ function renderOverviewStatisticsPage({ fullData, raw, svgs }) {
         const multCellsHtml = cols.map(({ mult }) => `<div style="text-align:center;color:#38bdf8;font-family:Consolas,monospace;font-size:0.95rem;font-weight:900;">x${mult.toFixed(2)}</div>`).join('');
         const echoCellsHtml = cols.map(({ echoMult }) => `<div style="text-align:center;color:#38bdf8;font-family:Consolas,monospace;font-size:0.95rem;font-weight:900;">x${echoMult.toFixed(2)}</div>`).join('');
 
-        const MILESTONE_WAVES =;
+        const MILESTONE_WAVES = new Array(10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 150, 200, 250, 300, 400, 500, 750, 1000, 1250, 1500, 2000, 2500, 4500);
         const tierBestWave = Math.max(0, Number(highestWavesArr[selTier]) || 0);
         const cappedMilestoneWave = Math.min(4500, tierBestWave);
         const fillPct = Math.min(100, Math.max(0, (cappedMilestoneWave / 4500) * 100));
