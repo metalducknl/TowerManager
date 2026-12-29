@@ -1,6 +1,4 @@
-window.TOWER_PAGES = window.TOWER_PAGES || {};
-
-window.TOWER_PAGES.slot1 = function renderOverviewStatisticsPage({ fullData, raw, svgs }) {
+function renderOverviewStatisticsPage({ fullData, raw, svgs }) {
     const sdk = fullData?.sdk || {};
     const r = fullData?.fullRawPlayerData || raw || {};
     const p = sdk.playerInfo || {};
@@ -44,7 +42,6 @@ window.TOWER_PAGES.slot1 = function renderOverviewStatisticsPage({ fullData, raw
         return `${dd}-${mm}-${yyyy} <span style="color:#94a3b8;font-weight:700;">(${Math.max(0, years)}y ${Math.max(0, months)}m ${Math.max(0, days)}d)</span>`;
     };
 
-
     const calcCellsPerHour = () => {
         const runs = Array.isArray(sdk.runs) ? sdk.runs : [];
         let totalCells = 0;
@@ -59,7 +56,6 @@ window.TOWER_PAGES.slot1 = function renderOverviewStatisticsPage({ fullData, raw
         }
         return totalHours > 0 ? fmtVal(totalCells / totalHours) : 'N/A';
     };
-
     const defenderName = p.userName || r.UserName || r.userName || r.PlayerName || 'Defender';
     const playerId = p.playerId || p.id || r.PlayerID || r.playerId || r.UserID || r.userId || r.ID || 'N/A';
     const guildText = p.guildName || r.GuildName || r.guildName || (sdk.guardians?.inGuild ? 'In Guild' : 'No Guild');
@@ -107,6 +103,70 @@ window.TOWER_PAGES.slot1 = function renderOverviewStatisticsPage({ fullData, raw
         { k: 'Thorn Damage', v: pickFirst(lt.thornDamage, r.TotalThornDamage) },
         { k: 'Waves Skipped', v: pickFirst(lt.wavesSkipped, r.TotalWavesSkipped) }
     ];
+    const highestWavesArr = Array.isArray(r.HighestWaveThisTier) ? r.HighestWaveThisTier : [];
+    const highestCoinsArr = Array.isArray(r.HighestCoinsEarnedThisTier) ? r.HighestCoinsEarnedThisTier : [];
+    const highestCellsArr = Array.isArray(r.HighestCellsEarnedThisTier) ? r.HighestCellsEarnedThisTier : [];
+    const currentTierNum = Number(r.CurrentTier ?? 0);
+    const runsList = Array.isArray(sdk.runs) ? sdk.runs : [];
+
+    const tierStatsMap = new Map();
+    for (const run of runsList) {
+        const t = Number(run?.tier ?? run?.tierNumber ?? 0);
+        const rt = Number(run?.realTime) || 0;
+        const c = Number(run?.coinsEarned) || 0;
+        const cells = Number(run?.cellsEarned) || 0;
+        if (t >= 1 && t <= 24 && rt > 0) {
+            const cur = tierStatsMap.get(t) || { coins: 0, cells: 0, hours: 0, bestCoinH: 0, bestCellH: 0 };
+            const hrs = rt / 3600;
+            cur.coins += c;
+            cur.cells += cells;
+            cur.hours += hrs;
+            if (c / hrs > cur.bestCoinH) cur.bestCoinH = c / hrs;
+            if (cells / hrs > cur.bestCellH) cur.bestCellH = cells / hrs;
+            tierStatsMap.set(t, cur);
+        }
+    }
+
+    const tiersGridHtml = Array.from({ length: 24 }, (_, idx) => {
+        const tierNum = idx + 1;
+        const bestWave = Math.max(0, Number(highestWavesArr[tierNum]) || 0);
+        const runAgg = tierStatsMap.get(tierNum);
+        const bestCoinsTier = Number(highestCoinsArr[tierNum]) || 0;
+        const bestCellsTier = Number(highestCellsArr[tierNum]) || 0;
+
+        let coinPerHourStr = '—';
+        if (runAgg && runAgg.hours > 0 && runAgg.coins > 0) {
+            coinPerHourStr = fmtVal(runAgg.coins / runAgg.hours);
+        } else if (bestCoinsTier > 0 && bestWave > 0) {
+            const estHours = Math.max(0.25, (bestWave * 7.5) / 3600);
+            coinPerHourStr = fmtVal(bestCoinsTier / estHours);
+        }
+
+        let cellsPerHourStr = '—';
+        if (runAgg && runAgg.hours > 0 && runAgg.cells > 0) {
+            cellsPerHourStr = fmtVal(runAgg.cells / runAgg.hours);
+        } else if (bestCellsTier > 0 && bestWave > 0) {
+            const estHours = Math.max(0.25, (bestWave * 7.5) / 3600);
+            cellsPerHourStr = fmtVal(bestCellsTier / estHours);
+        }
+
+        const isUnlocked = bestWave > 0 || tierNum <= currentTierNum;
+        const isCurrent = tierNum === currentTierNum;
+
+        return `<div style="background:linear-gradient(165deg,rgba(14,30,52,0.95),rgba(7,11,22,0.98));border:1px solid ${isCurrent ? '#facc15' : (isUnlocked ? 'rgba(56,189,248,0.4)' : 'rgba(100,116,139,0.25)')};border-top:2.5px solid ${isCurrent ? '#facc15' : (isUnlocked ? '#38bdf8' : '#475569')};box-shadow:${isCurrent ? '0 0 16px rgba(250,204,21,0.18)' : '0 0 14px rgba(56,189,248,0.1)'};border-radius:11px;padding:11px 14px;display:flex;justify-content:space-between;align-items:center;gap:12px;opacity:${isUnlocked ? '1' : '0.48'};">
+            <div style="display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0;">
+                <div style="display:flex;align-items:center;gap:6px;">
+                    <span style="color:${isCurrent ? '#facc15' : '#ffffff'};font-size:0.9rem;font-weight:900;">Tier ${tierNum}</span>
+                    ${isCurrent ? `<span style="background:#facc15;color:#050811;font-family:Consolas,monospace;font-size:0.56rem;font-weight:900;padding:1px 6px;border-radius:999px;">CURRENT</span>` : ''}
+                </div>
+                <div style="color:#94a3b8;font-size:0.75rem;font-weight:800;font-family:Consolas,monospace;">Wave <span style="color:#cbd5e1;font-weight:900;">${bestWave > 0 ? bestWave.toLocaleString() : '0'}</span></div>
+            </div>
+            <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;font-family:Consolas,monospace;font-size:0.74rem;font-weight:800;text-align:right;">
+                <div style="color:#94a3b8;">Coin/H <span style="color:#38bdf8;font-weight:900;">${coinPerHourStr}</span></div>
+                <div style="color:#94a3b8;">Cells/H <span style="color:#4ade80;font-weight:900;">${cellsPerHourStr}</span></div>
+            </div>
+        </div>`;
+    }).join('');
     const renderCard = (c) => `
         <div style="background:linear-gradient(165deg,rgba(14,30,52,0.95),rgba(7,11,22,0.98));border:1px solid rgba(56,189,248,0.42);border-top:2.5px solid #38bdf8;box-shadow:0 0 16px rgba(56,189,248,0.14),inset 0 1px 0 rgba(125,211,252,0.16);border-radius:11px;padding:12px 8px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:5px;">
             <div style="height:48px;display:flex;align-items:center;justify-content:center;">${c.icon}</div>
@@ -118,7 +178,8 @@ window.TOWER_PAGES.slot1 = function renderOverviewStatisticsPage({ fullData, raw
 
     const subTabs = [
         { key: 'currencies', label: 'View Currencies' },
-        { key: 'stats', label: 'Statistics' }
+        { key: 'stats', label: 'Statistics' },
+        { key: 'tiers', label: 'Tiers (1–24)' }
     ];
 
     const subMenuHtml = subTabs.map((t) => {
@@ -142,9 +203,13 @@ window.TOWER_PAGES.slot1 = function renderOverviewStatisticsPage({ fullData, raw
                 ${shardCurrencies.map(renderCard).join('')}
             </div>
         </div>`
-        : `<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;">
-            ${statsGridHtml}
-        </div>`;
+        : (activeTab === 'tiers'
+            ? `<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;">
+                ${tiersGridHtml}
+            </div>`
+            : `<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;">
+                ${statsGridHtml}
+            </div>`);
 
     return `<div style="background:linear-gradient(180deg,rgba(15,23,42,0.92),rgba(7,11,22,0.96));border:1px solid rgba(56,189,248,0.35);border-top:3px solid #38bdf8;border-radius:18px;padding:clamp(18px,2.4vw,26px);box-shadow:0 22px 55px rgba(0,0,0,0.72);display:flex;flex-direction:column;gap:12px;">
         <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;padding-bottom:12px;border-bottom:1px solid rgba(148,163,184,0.14);flex-shrink:0;text-align:left;">
@@ -166,4 +231,6 @@ window.TOWER_PAGES.slot1 = function renderOverviewStatisticsPage({ fullData, raw
             ${bodyHtml}
         </div>
     </div>`;
-};
+}
+window.TOWER_PAGES = window.TOWER_PAGES || {};
+window.TOWER_PAGES.slot1 = renderOverviewStatisticsPage;
