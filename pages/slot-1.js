@@ -192,12 +192,23 @@ function renderOverviewStatisticsPage({ fullData, raw, svgs }) {
             <div style="text-align:center;color:#38bdf8;font-family:Consolas,monospace;font-size:0.95rem;font-weight:900;">x${echoMult.toFixed(2)}</div>
         `).join('');
 
+        const MILESTONE_WAVES =;
+        const tierBestWave = Math.max(0, Number(highestWavesArr[selTier]) || 0);
+        const cappedMilestoneWave = Math.min(4500, tierBestWave);
+        const fillPct = Math.min(100, Math.max(0, (cappedMilestoneWave / 4500) * 100));
+        const unlockedMilestonesCount = MILESTONE_WAVES.filter((w) => tierBestWave >= w).length;
+
+        const milestonePillsHtml = MILESTONE_WAVES.map((w) => {
+            const reached = tierBestWave >= w;
+            return `<span style="background:${reached ? 'rgba(168,85,247,0.22)' : '#090f1d'};border:1px solid ${reached ? '#a855f7' : 'rgba(100,116,139,0.25)'};color:${reached ? '#e9d5ff' : '#64748b'};box-shadow:${reached ? '0 0 8px rgba(168,85,247,0.35)' : 'none'};font-family:Consolas,monospace;font-size:0.68rem;font-weight:900;padding:3px 7px;border-radius:6px;">${w}</span>`;
+        }).join('');
+
         tierDetailModalHtml = `<div onclick="if(event.target===this)window.closeSlot1TierDetail()" style="position:fixed;inset:0;z-index:9999;background:rgba(4,5,10,0.86);display:flex;align-items:center;justify-content:center;padding:16px;">
-            <div style="width:100%;max-width:680px;background:linear-gradient(180deg,#0f172a,#080d1a);border:1.5px solid #38bdf8;border-top:3px solid #38bdf8;border-radius:16px;padding:20px 22px;box-shadow:0 24px 60px rgba(0,0,0,0.85);display:flex;flex-direction:column;gap:16px;">
+            <div style="width:100%;max-width:700px;max-height:88vh;overflow-y:auto;background:linear-gradient(180deg,#0f172a,#080d1a);border:1.5px solid #38bdf8;border-top:3px solid #38bdf8;border-radius:16px;padding:20px 22px;box-shadow:0 24px 60px rgba(0,0,0,0.85);display:flex;flex-direction:column;gap:16px;">
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid rgba(148,163,184,0.16);padding-bottom:10px;">
                     <div style="text-align:left;">
-                        <div style="color:#38bdf8;font-size:0.68rem;font-weight:900;letter-spacing:1.2px;text-transform:uppercase;">Dissonance Runs</div>
-                        <h3 style="margin:0;color:#ffffff;font-size:1.25rem;font-weight:900;">Tier ${selTier} &bull; Dissonance Breakdown</h3>
+                        <div style="color:#38bdf8;font-size:0.68rem;font-weight:900;letter-spacing:1.2px;text-transform:uppercase;">Tier Overview</div>
+                        <h3 style="margin:0;color:#ffffff;font-size:1.25rem;font-weight:900;">Tier ${selTier} &bull; Dissonance &amp; Milestones</h3>
                     </div>
                     <button type="button" onclick="window.closeSlot1TierDetail()" style="background:#1e293b;color:#e2e8f0;border:1px solid rgba(148,163,184,0.35);border-radius:8px;padding:6px 14px;font-size:0.78rem;font-weight:900;cursor:pointer;">Close</button>
                 </div>
@@ -214,6 +225,28 @@ function renderOverviewStatisticsPage({ fullData, raw, svgs }) {
                     ${multCellsHtml}
                     <div style="color:#94a3b8;font-size:0.84rem;font-weight:800;text-align:left;">Echo</div>
                     ${echoCellsHtml}
+                </div>
+                <div style="background:linear-gradient(165deg,rgba(14,30,52,0.95),rgba(7,11,22,0.98));border:1.5px solid rgba(168,85,247,0.42);border-radius:14px;padding:15px 18px;display:flex;flex-direction:column;gap:11px;text-align:left;">
+                    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;">
+                        <span style="color:#ffffff;font-size:0.92rem;font-weight:900;">Milestones <span style="color:#94a3b8;font-size:0.76rem;font-weight:700;">(0 &rarr; 4500)</span></span>
+                        <div style="display:flex;align-items:center;gap:8px;font-family:Consolas,monospace;font-size:0.75rem;font-weight:900;">
+                            <span style="color:#cbd5e1;">Wave <strong style="color:#c084fc;">${cappedMilestoneWave.toLocaleString()}</strong> / 4,500</span>
+                            <span style="background:rgba(168,85,247,0.18);border:1px solid rgba(168,85,247,0.5);color:#e9d5ff;padding:2px 8px;border-radius:999px;">${unlockedMilestonesCount}/${MILESTONE_WAVES.length}</span>
+                        </div>
+                    </div>
+                    <div style="width:100%;height:14px;background:#070b16;border:1px solid rgba(168,85,247,0.35);border-radius:999px;overflow:hidden;position:relative;">
+                        <div style="width:${fillPct.toFixed(2)}%;height:100%;background:linear-gradient(90deg,#7e22ce 0%,#a855f7 65%,#d8b4fe 100%);box-shadow:0 0 14px rgba(168,85,247,0.85);border-radius:999px;transition:width 0.35s ease;"></div>
+                    </div>
+                    <div style="display:flex;justify-content:space-between;align-items:center;font-family:Consolas,monospace;font-size:0.7rem;font-weight:800;color:#64748b;margin-top:-4px;">
+                        <span>0</span>
+                        <span>1,000</span>
+                        <span>2,000</span>
+                        <span>3,000</span>
+                        <span>4,500</span>
+                    </div>
+                    <div style="display:flex;flex-wrap:wrap;gap:5px;padding-top:2px;">
+                        ${milestonePillsHtml}
+                    </div>
                 </div>
             </div>
         </div>`;
