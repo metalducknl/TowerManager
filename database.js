@@ -158,18 +158,28 @@ async function decodeWithSdk(rawJsonStr) {
         const safeCall = (fn, ...args) => { try { return typeof fn === 'function' ? fn(...args) : null; } catch (_) { return null; } };
         const collectedThemeNames = safeCall(save.readCollectedThemeNamesFromSaveRoot, parsed) || [];
         const collectedSet = new Set((Array.isArray(collectedThemeNames) ? collectedThemeNames : []).map((n) => String(n).trim().toLowerCase()));
-        const buildThemeList = (catalogArr, eqIdx) => (Array.isArray(catalogArr) ? catalogArr : []).map((item, idx) => {
+        const toList = (val) => Array.isArray(val) ? val : (val && typeof val === 'object' ? Object.values(val).flat() : []);
+        const rawTowerCatalog = Array.isArray(data.THEMES?.towerSkins) ? data.THEMES.towerSkins : toList(data.THEMES);
+        const bgUnlockedArr = Array.isArray(rawParsed.BackgroundUnlocked) ? rawParsed.BackgroundUnlocked : [];
+        const selBgIdx = Number(rawParsed.SelectedBackground ?? parsed.selectedBackground ?? -1);
+        const selSkinIdx = Number(rawParsed.SelectedTowerSkin ?? rawParsed.TowerSkinIndex ?? parsed.towerSkinIndex ?? -1);
+        const selSongIdx = Number(rawParsed.SelectedSong ?? rawParsed.SongIndex ?? parsed.songIndex ?? -1);
+
+        const buildThemeList = (catalogArr, eqIdx, extraUnlArr = null) => toList(catalogArr).map((item, idx) => {
             const name = typeof item === 'string' ? item : String(item?.name || item?.title || `Item #${idx}`);
             const eventName = typeof item === 'object' && item?.event ? item.event : '';
-            return { index: idx, name, event: eventName, unlocked: collectedSet.has(name.trim().toLowerCase()), selected: idx === eqIdx };
+            const unlocked = collectedSet.has(name.trim().toLowerCase()) || Boolean(Array.isArray(extraUnlArr) && extraUnlArr[idx]);
+            return { index: idx, name, event: eventName, unlocked, selected: idx === eqIdx };
         });
+
         const themesData = {
             collectedNames: collectedThemeNames,
-            towerSkins: buildThemeList(data.THEMES, Number(parsed.towerSkinIndex ?? -1)),
-            backgrounds: buildThemeList(data.BACKGROUND, Number(parsed.backgroundIndex ?? -1)),
-            songs: buildThemeList(data.SONGS, Number(parsed.songIndex ?? -1)),
+            towerSkins: buildThemeList(rawTowerCatalog, selSkinIdx),
+            backgrounds: buildThemeList(data.BACKGROUND, selBgIdx, bgUnlockedArr),
+            songs: buildThemeList(data.SONGS, selSongIdx),
             menuSkins: []
         };
+
         
         const resultObj = {
             toolExport: safeCall(save.readToolExportJson, rawParsed) || rawParsed,
