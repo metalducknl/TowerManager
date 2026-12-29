@@ -156,6 +156,26 @@ async function decodeWithSdk(rawJsonStr) {
             workshop.definitions = data.getWorkshopStatDefinitions().map(({ levels, ...meta }) => meta);
         }
         const safeCall = (fn, ...args) => { try { return typeof fn === 'function' ? fn(...args) : null; } catch (_) { return null; } };
+                const collectedThemeNames = safeCall(save.readCollectedThemeNamesFromSaveRoot, parsed) || [];
+        const collectedSet = new Set(
+            (Array.isArray(collectedThemeNames) ? collectedThemeNames : []).map((n) => String(n).trim().toLowerCase())
+        );
+        const buildThemeList = (catalogArr, eqIdx) => {
+            const list = Array.isArray(catalogArr) ? catalogArr : [];
+            return list.map((item, idx) => {
+                const name = typeof item === 'string' ? item : String(item?.name || item?.title || `Item #${idx}`);
+                const eventName = typeof item === 'object' && item?.event ? item.event : '';
+                return { index: idx, name, event: eventName, unlocked: collectedSet.has(name.trim().toLowerCase()), selected: idx === eqIdx };
+            });
+        };
+        const themesData = {
+            collectedNames: collectedThemeNames,
+            towerSkins: buildThemeList(data.THEMES, Number(parsed.towerSkinIndex ?? -1)),
+            backgrounds: buildThemeList(data.BACKGROUND, Number(parsed.backgroundIndex ?? -1)),
+            songs: buildThemeList(data.SONGS, Number(parsed.songIndex ?? -1)),
+            menuSkins: []
+        };
+        
         const resultObj = {
             toolExport: safeCall(save.readToolExportJson, rawParsed) || rawParsed,
             playerInfo: safeCall(save.readIdsPlayerAndStuff, rawParsed) || safeCall(save.readIdsPlayerAndStuff, parsed) || rawParsed,
@@ -172,7 +192,7 @@ async function decodeWithSdk(rawJsonStr) {
             botStonesSpent: safeCall(save.readBotsPlusAndSyncStonesSpent, rawParsed) || safeCall(save.readBotsPlusAndSyncStonesSpent, parsed),
             guardians: safeCall(save.readGuardiansFromSaveRoot, parsed),
             relics: safeCall(save.readRelicsFromSaveRoot, parsed),
-            themes: safeCall(save.readCollectedThemeNamesFromSaveRoot, parsed),
+            themes: themesData,
             vault: safeCall(save.readVaultFromSaveRoot, parsed),
             perks: safeCall(save.readPerkChoicesFromSaveRoot, parsed),
             perkIds: safeCall(save.readIdsPerks, rawParsed) || safeCall(save.readIdsPerks, parsed),
