@@ -82,22 +82,61 @@ window.TOWER_PAGES.slot2 = function renderCardsPage({ fullData, svgs }) {
         'aoe': { desc: 'Increases Area of Effect damage by {val}', levels: ['+5%', '+8%', '+11%', '+14%', '+17%', '+20%', '+25%'], mTitle: 'BLAST ZONE', mAbility: 'Blast Zone', mShort: 'Increases AoE explosion radius', mRes: 'Area of Effect+ Mastery', mText: 'Increases the range of all damage area of effects, and unlocks Area of Effect+ Mastery research', mVals: ['2.5%', '5%', '7.5%', '10%', '12.5%', '15%', '17.5%', '20%', '22.5%', '25%'] }
     });
 
-
     if (!document.getElementById('cardFlipAnimStyle')) {
         const st = document.createElement('style');
         st.id = 'cardFlipAnimStyle';
         st.textContent = `
-            @keyframes cardZoomIn { from { opacity: 0; transform: scale(0.35); } to { opacity: 1; transform: scale(1); } }
-            @keyframes cardFlip180 { 0% { transform: rotateY(0deg); } 100% { transform: rotateY(180deg); } }
-            .card-inspect-stage { perspective: 1800px; animation: cardZoomIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
-            .card-inspect-inner { position: relative; width: 406px; height: 560px; transform-style: preserve-3d; animation: cardFlip180 1.8s cubic-bezier(0.22, 1, 0.36, 1) 0.2s forwards; }
-            .card-inspect-inner.show-front { animation: none; transform: rotateY(0deg); transition: transform 1.35s cubic-bezier(0.22, 1, 0.36, 1); }
-            .card-inspect-inner.show-back { animation: none; transform: rotateY(180deg); transition: transform 1.35s cubic-bezier(0.22, 1, 0.36, 1); }
-            .card-face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 26px; overflow: hidden; display: flex; flex-direction: column; }
-            .card-face-back { transform: rotateY(180deg); }
+            @keyframes cardZoomIn {
+                from { opacity: 0; transform: scale3d(0.82, 0.82, 1); }
+                to { opacity: 1; transform: scale3d(1, 1, 1); }
+            }
+            @keyframes cardFlip180 {
+                0% { transform: rotateY(0deg); }
+                100% { transform: rotateY(180deg); }
+            }
+            .card-inspect-stage {
+                perspective: 1600px;
+                will-change: transform, opacity;
+                animation: cardZoomIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            }
+            .card-inspect-inner {
+                position: relative;
+                width: 406px;
+                height: 560px;
+                transform-style: preserve-3d;
+                will-change: transform;
+                animation: cardFlip180 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.12s forwards;
+            }
+            .card-inspect-inner.show-front {
+                animation: none;
+                transform: rotateY(0deg);
+                transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+            }
+            .card-inspect-inner.show-back {
+                animation: none;
+                transform: rotateY(180deg);
+                transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+            }
+            .card-face {
+                position: absolute;
+                inset: 0;
+                backface-visibility: hidden;
+                -webkit-backface-visibility: hidden;
+                transform: translateZ(0);
+                will-change: transform;
+                border-radius: 26px;
+                overflow: hidden;
+                display: flex;
+                flex-direction: column;
+                contain: paint;
+            }
+            .card-face-back {
+                transform: rotateY(180deg) translateZ(0);
+            }
         `;
         document.head.appendChild(st);
     }
+
 
     const LEVEL_COSTS = { 1: 3, 2: 5, 3: 8, 4: 12, 5: 20, 6: 32 };
 
