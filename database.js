@@ -16,9 +16,9 @@ function getTowerSdk() {
     if (!towerSdkPromise) {
         const base = ['https:/', 'cdn.jsdelivr.net', 'npm', 'thetowersdk@0.13.0', 'dist'].join('/');
         towerSdkPromise = Promise.all([
-            import(base + '/save/index.js'),
-            import(base + '/data/index.js'),
-            import(base + '/mechanics/index.js')
+            import(base + '/save/index.js/+esm'),
+            import(base + '/data/index.js/+esm'),
+            import(base + '/mechanics/index.js/+esm')
         ]).then(([save, data, mechanics]) => ({ save, data, mechanics }));
     }
     return towerSdkPromise;
