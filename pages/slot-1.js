@@ -6,8 +6,19 @@ function renderOverviewStatisticsPage({ fullData, raw, svgs }) {
     const shards = sdk.modules?.shards || {};
 
     if (!window.__S1_TAB) window.__S1_TAB = 'currencies';
+    if (window.__S1_SELECTED_TIER === undefined) window.__S1_SELECTED_TIER = null;
+
     window.setSlot1SubTab = (tabKey) => {
         window.__S1_TAB = tabKey;
+        window.__S1_SELECTED_TIER = null;
+        if (typeof renderActivePage === 'function') renderActivePage(1);
+    };
+    window.openSlot1TierDetail = (tierNum) => {
+        window.__S1_SELECTED_TIER = Number(tierNum) || null;
+        if (typeof renderActivePage === 'function') renderActivePage(1);
+    };
+    window.closeSlot1TierDetail = () => {
+        window.__S1_SELECTED_TIER = null;
         if (typeof renderActivePage === 'function') renderActivePage(1);
     };
     const activeTab = window.__S1_TAB;
@@ -62,7 +73,7 @@ function renderOverviewStatisticsPage({ fullData, raw, svgs }) {
 
     const makeCurrencyIcon = (fileName, altText) => typeof assetImg === 'function'
         ? assetImg('currencies/' + fileName, 44)
-        : `<img src="assets/currencies/${fileName}" alt="${altText}" style="width:44px;height:44px;object-fit:contain;display:block;" onerror="this.outerHTML='<div style=&quot;height:44px;padding:3px 6px;background:rgba(127,29,29,0.45);border:1px solid #ef4444;border-radius:6px;color:#fca5a5;font-family:Consolas,monospace;font-size:0.62rem;font-weight:800;display:flex;align-items:center;justify-content:center;text-align:center;&quot;>Asset Not Found</div>'">`;
+        : `<img src="assets/currencies/${fileName}" alt="${altText}" style="width:44px;height:44px;object-fit:contain;display:block;">`;
 
     const mainCurrencies = [
         { name: 'Coins', lte: pickFirst(lt.coinsEarned, r.TotalCoinsEarned), cur: pickFirst(r.Coins, r.coins), icon: makeCurrencyIcon('coin_icon.png', 'Coins') },
@@ -106,6 +117,9 @@ function renderOverviewStatisticsPage({ fullData, raw, svgs }) {
     const highestWavesArr = Array.isArray(r.HighestWaveThisTier) ? r.HighestWaveThisTier : [];
     const highestCoinsArr = Array.isArray(r.HighestCoinsEarnedThisTier) ? r.HighestCoinsEarnedThisTier : [];
     const highestCellsArr = Array.isArray(r.HighestCellsEarnedThisTier) ? r.HighestCellsEarnedThisTier : [];
+    const roundsStartedArr = Array.isArray(r.RoundsStartedThisTier) ? r.RoundsStartedThisTier : [];
+    const cycleWavesArr = Array.isArray(r.HighestWavePerTierThisCycle) ? r.HighestWavePerTierThisCycle : [];
+    const dissonanceArr = Array.isArray(r.DissonanceCoinBoost) ? r.DissonanceCoinBoost : [];
     const currentTierNum = Number(r.CurrentTier ?? 0);
     const runsList = Array.isArray(sdk.runs) ? sdk.runs : [];
 
@@ -116,57 +130,130 @@ function renderOverviewStatisticsPage({ fullData, raw, svgs }) {
         const c = Number(run?.coinsEarned) || 0;
         const cells = Number(run?.cellsEarned) || 0;
         if (t >= 1 && t <= 24 && rt > 0) {
-            const cur = tierStatsMap.get(t) || { coins: 0, cells: 0, hours: 0, bestCoinH: 0, bestCellH: 0 };
+            const cur = tierStatsMap.get(t) || { coins: 0, cells: 0, hours: 0, bestCoinH: 0, bestCellH: 0, runs: [] };
             const hrs = rt / 3600;
             cur.coins += c;
             cur.cells += cells;
             cur.hours += hrs;
             if (c / hrs > cur.bestCoinH) cur.bestCoinH = c / hrs;
             if (cells / hrs > cur.bestCellH) cur.bestCellH = cells / hrs;
+            cur.runs.push(run);
             tierStatsMap.set(t, cur);
         }
     }
 
-    const tiersGridHtml = Array.from({ length: 24 }, (_, idx) => {
-        const tierNum = idx + 1;
+    const buildTierMetrics = (tierNum) => {
         const bestWave = Math.max(0, Number(highestWavesArr[tierNum]) || 0);
-        const runAgg = tierStatsMap.get(tierNum);
+        const roundsStarted = Math.max(0, Number(roundsStartedArr[tierNum]) || 0);
+        const cycleWave = Math.max(0, Number(cycleWavesArr[tierNum]) || 0);
+        const dissonanceRaw = Number(dissonanceArr[tierNum]) || 0;
         const bestCoinsTier = Number(highestCoinsArr[tierNum]) || 0;
         const bestCellsTier = Number(highestCellsArr[tierNum]) || 0;
+        const runAgg = tierStatsMap.get(tierNum);
 
-        let coinPerHourStr = '—';
+        let coinPerHour = 0;
         if (runAgg && runAgg.hours > 0 && runAgg.coins > 0) {
-            coinPerHourStr = fmtVal(runAgg.coins / runAgg.hours);
+            coinPerHour = runAgg.coins / runAgg.hours;
         } else if (bestCoinsTier > 0 && bestWave > 0) {
-            const estHours = Math.max(0.25, (bestWave * 7.5) / 3600);
-            coinPerHourStr = fmtVal(bestCoinsTier / estHours);
+            coinPerHour = bestCoinsTier / Math.max(0.25, (bestWave * 7.5) / 3600);
         }
 
-        let cellsPerHourStr = '—';
+        let cellsPerHour = 0;
         if (runAgg && runAgg.hours > 0 && runAgg.cells > 0) {
-            cellsPerHourStr = fmtVal(runAgg.cells / runAgg.hours);
+            cellsPerHour = runAgg.cells / runAgg.hours;
         } else if (bestCellsTier > 0 && bestWave > 0) {
-            const estHours = Math.max(0.25, (bestWave * 7.5) / 3600);
-            cellsPerHourStr = fmtVal(bestCellsTier / estHours);
+            cellsPerHour = bestCellsTier / Math.max(0.25, (bestWave * 7.5) / 3600);
         }
 
-        const isUnlocked = bestWave > 0 || tierNum <= currentTierNum;
-        const isCurrent = tierNum === currentTierNum;
+        return {
+            tierNum,
+            bestWave,
+            roundsStarted,
+            cycleWave,
+            dissonanceRaw,
+            bestCoinsTier,
+            bestCellsTier,
+            coinPerHour,
+            cellsPerHour,
+            bestRunCoinH: runAgg?.bestCoinH || 0,
+            bestRunCellH: runAgg?.bestCellH || 0,
+            recentRuns: runAgg?.runs || [],
+            isUnlocked: bestWave > 0 || tierNum <= currentTierNum
+        };
+    };
 
-        return `<div style="background:linear-gradient(165deg,rgba(14,30,52,0.95),rgba(7,11,22,0.98));border:1px solid ${isCurrent ? '#facc15' : (isUnlocked ? 'rgba(56,189,248,0.4)' : 'rgba(100,116,139,0.25)')};border-top:2.5px solid ${isCurrent ? '#facc15' : (isUnlocked ? '#38bdf8' : '#475569')};box-shadow:${isCurrent ? '0 0 16px rgba(250,204,21,0.18)' : '0 0 14px rgba(56,189,248,0.1)'};border-radius:11px;padding:11px 14px;display:flex;justify-content:space-between;align-items:center;gap:12px;opacity:${isUnlocked ? '1' : '0.48'};">
+    const tiersGridHtml = Array.from({ length: 24 }, (_, idx) => {
+        const m = buildTierMetrics(idx + 1);
+        const coinPerHourStr = m.coinPerHour > 0 ? fmtVal(m.coinPerHour) : '—';
+        const cellsPerHourStr = m.cellsPerHour > 0 ? fmtVal(m.cellsPerHour) : '—';
+
+        return `<button type="button" onclick="window.openSlot1TierDetail(${m.tierNum})" style="background:linear-gradient(165deg,rgba(14,30,52,0.95),rgba(7,11,22,0.98));border:1px solid ${m.isUnlocked ? 'rgba(56,189,248,0.4)' : 'rgba(100,116,139,0.25)'};border-top:2.5px solid ${m.isUnlocked ? '#38bdf8' : '#475569'};box-shadow:0 0 14px rgba(56,189,248,0.1);border-radius:11px;padding:11px 14px;display:flex;justify-content:space-between;align-items:center;gap:12px;opacity:${m.isUnlocked ? '1' : '0.48'};cursor:pointer;text-align:left;transition:transform 0.12s,border-color 0.15s;" onmouseover="this.style.borderColor='#38bdf8';this.style.transform='translateY(-1px)'" onmouseout="this.style.borderColor='${m.isUnlocked ? 'rgba(56,189,248,0.4)' : 'rgba(100,116,139,0.25)'}';this.style.transform='none'">
             <div style="display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0;">
-                <div style="display:flex;align-items:center;gap:6px;">
-                    <span style="color:${isCurrent ? '#facc15' : '#ffffff'};font-size:0.9rem;font-weight:900;">Tier ${tierNum}</span>
-                    ${isCurrent ? `<span style="background:#facc15;color:#050811;font-family:Consolas,monospace;font-size:0.56rem;font-weight:900;padding:1px 6px;border-radius:999px;">CURRENT</span>` : ''}
-                </div>
-                <div style="color:#94a3b8;font-size:0.75rem;font-weight:800;font-family:Consolas,monospace;">Wave <span style="color:#cbd5e1;font-weight:900;">${bestWave > 0 ? bestWave.toLocaleString() : '0'}</span></div>
+                <span style="color:#ffffff;font-size:0.9rem;font-weight:900;">Tier ${m.tierNum}</span>
+                <div style="color:#94a3b8;font-size:0.75rem;font-weight:800;font-family:Consolas,monospace;">Wave <span style="color:#cbd5e1;font-weight:900;">${m.bestWave > 0 ? m.bestWave.toLocaleString() : '0'}</span></div>
             </div>
             <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;font-family:Consolas,monospace;font-size:0.74rem;font-weight:800;text-align:right;">
                 <div style="color:#94a3b8;">Coin/H <span style="color:#38bdf8;font-weight:900;">${coinPerHourStr}</span></div>
                 <div style="color:#94a3b8;">Cells/H <span style="color:#4ade80;font-weight:900;">${cellsPerHourStr}</span></div>
             </div>
-        </div>`;
+        </button>`;
     }).join('');
+    const selTier = Number(window.__S1_SELECTED_TIER);
+    let tierDetailModalHtml = '';
+    if (selTier >= 1 && selTier <= 24) {
+        const d = buildTierMetrics(selTier);
+        const detailItems = [
+            { label: 'Highest Wave', value: d.bestWave > 0 ? d.bestWave.toLocaleString() : '0', color: '#ffffff' },
+            { label: 'Rounds Started', value: d.roundsStarted.toLocaleString(), color: '#cbd5e1' },
+            { label: 'Best Run Coins', value: d.bestCoinsTier > 0 ? fmtVal(d.bestCoinsTier) : '—', color: '#38bdf8' },
+            { label: 'Best Run Cells', value: d.bestCellsTier > 0 ? fmtVal(d.bestCellsTier) : '—', color: '#4ade80' },
+            { label: 'Avg Coin / Hour', value: d.coinPerHour > 0 ? fmtVal(d.coinPerHour) : '—', color: '#38bdf8' },
+            { label: 'Avg Cells / Hour', value: d.cellsPerHour > 0 ? fmtVal(d.cellsPerHour) : '—', color: '#4ade80' },
+            { label: 'Peak Run Coin / H', value: d.bestRunCoinH > 0 ? fmtVal(d.bestRunCoinH) : '—', color: '#7dd3fc' },
+            { label: 'Peak Run Cells / H', value: d.bestRunCellH > 0 ? fmtVal(d.bestRunCellH) : '—', color: '#86efac' },
+            { label: 'Cycle Highest Wave', value: d.cycleWave > 0 ? d.cycleWave.toLocaleString() : '—', color: '#facc15' },
+            { label: 'Dissonance Boost', value: d.dissonanceRaw > 0 ? `${(d.dissonanceRaw / 1000).toFixed(3)}x` : '1.000x', color: '#c084fc' }
+        ];
+
+        const detailCardsHtml = detailItems.map((it) => `
+            <div style="background:#0b1222;border:1px solid rgba(56,189,248,0.25);border-radius:10px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                <span style="color:#94a3b8;font-size:0.75rem;font-weight:800;">${it.label}</span>
+                <span style="color:${it.color};font-family:Consolas,monospace;font-size:0.84rem;font-weight:900;">${it.value}</span>
+            </div>
+        `).join('');
+
+        const recentRunsHtml = d.recentRuns.length === 0
+            ? `<div style="color:#64748b;font-size:0.78rem;font-weight:700;padding:8px 0;">No recent battle runs recorded on Tier ${selTier} in this export.</div>`
+            : d.recentRuns.slice(0, 6).map((run) => {
+                const hrs = (Number(run.realTime) || 0) / 3600;
+                const durStr = hrs > 0 ? `${hrs.toFixed(1)}h` : '—';
+                const wv = Number(run.wave ?? run.highestWave ?? 0);
+                const dateStr = run.battleDate ? String(run.battleDate).slice(0, 10) : '';
+                return `<div style="background:#090f1d;border:1px solid rgba(148,163,184,0.18);border-radius:8px;padding:7px 11px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;font-family:Consolas,monospace;font-size:0.74rem;">
+                    <span style="color:#cbd5e1;font-weight:800;">${dateStr || 'Run'} &bull; Wave ${wv > 0 ? wv.toLocaleString() : '—'} (${durStr})</span>
+                    <span style="color:#38bdf8;font-weight:900;">Coins: ${fmtVal(run.coinsEarned || 0)} <span style="color:#4ade80;margin-left:8px;">Cells: ${fmtVal(run.cellsEarned || 0)}</span></span>
+                </div>`;
+            }).join('');
+
+        tierDetailModalHtml = `<div onclick="if(event.target===this)window.closeSlot1TierDetail()" style="position:fixed;inset:0;z-index:9999;background:rgba(4,5,10,0.86);display:flex;align-items:center;justify-content:center;padding:16px;">
+            <div style="width:100%;max-width:620px;max-height:85vh;overflow-y:auto;background:linear-gradient(180deg,#0f172a,#080d1a);border:1.5px solid #38bdf8;border-top:3px solid #38bdf8;border-radius:16px;padding:20px 22px;box-shadow:0 24px 60px rgba(0,0,0,0.85);display:flex;flex-direction:column;gap:14px;text-align:left;">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid rgba(148,163,184,0.16);padding-bottom:10px;">
+                    <div>
+                        <div style="color:#38bdf8;font-size:0.68rem;font-weight:900;letter-spacing:1.2px;text-transform:uppercase;">Tier Breakdown</div>
+                        <h3 style="margin:0;color:#ffffff;font-size:1.3rem;font-weight:900;">Tier ${selTier} &bull; Detailed Stats</h3>
+                    </div>
+                    <button type="button" onclick="window.closeSlot1TierDetail()" style="background:#1e293b;color:#e2e8f0;border:1px solid rgba(148,163,184,0.35);border-radius:8px;padding:6px 14px;font-size:0.78rem;font-weight:900;cursor:pointer;">Close</button>
+                </div>
+                <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;">
+                    ${detailCardsHtml}
+                </div>
+                <div style="display:flex;flex-direction:column;gap:6px;">
+                    <div style="color:#94a3b8;font-size:0.74rem;font-weight:900;text-transform:uppercase;letter-spacing:0.8px;">Recent Runs on Tier ${selTier}</div>
+                    ${recentRunsHtml}
+                </div>
+            </div>
+        </div>`;
+    }
     const renderCard = (c) => `
         <div style="background:linear-gradient(165deg,rgba(14,30,52,0.95),rgba(7,11,22,0.98));border:1px solid rgba(56,189,248,0.42);border-top:2.5px solid #38bdf8;box-shadow:0 0 16px rgba(56,189,248,0.14),inset 0 1px 0 rgba(125,211,252,0.16);border-radius:11px;padding:12px 8px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:5px;">
             <div style="height:48px;display:flex;align-items:center;justify-content:center;">${c.icon}</div>
@@ -230,6 +317,7 @@ function renderOverviewStatisticsPage({ fullData, raw, svgs }) {
         <div style="flex:1;min-height:0;overflow-y:auto;padding-right:6px;display:flex;flex-direction:column;gap:14px;">
             ${bodyHtml}
         </div>
+        ${tierDetailModalHtml}
     </div>`;
 }
 window.TOWER_PAGES = window.TOWER_PAGES || {};
