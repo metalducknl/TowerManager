@@ -189,7 +189,7 @@ function renderOverviewStatisticsPage({ fullData, raw, svgs }) {
         `).join('');
 
         const echoCellsHtml = cols.map(({ echoMult }) => `
-            <div style="text-align:center;color:#cbd5e1;font-family:Consolas,monospace;font-size:0.95rem;font-weight:900;">x${echoMult.toFixed(2)}</div>
+            <div style="text-align:center;color:#38bdf8;font-family:Consolas,monospace;font-size:0.95rem;font-weight:900;">x${echoMult.toFixed(2)}</div>
         `).join('');
 
         tierDetailModalHtml = `<div onclick="if(event.target===this)window.closeSlot1TierDetail()" style="position:fixed;inset:0;z-index:9999;background:rgba(4,5,10,0.86);display:flex;align-items:center;justify-content:center;padding:16px;">
