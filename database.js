@@ -14,10 +14,10 @@ function toCamelKeys(obj) {
 let towerSdkPromise = null;
 function getTowerSdk() {
     if (!towerSdkPromise) {
-         import('./thetowersdk/save/index.js'),
-         import('./thetowersdk/data/index.js'),
-         import('./thetowersdk/mechanics/index.js')
-         import('./thetowersdk/mechanics/index.js')
+        towerSdkPromise = Promise.all([
+            import('./thetowersdk/save/index.js'),
+            import('./thetowersdk/data/index.js'),
+            import('./thetowersdk/mechanics/index.js')
         ]).then(([save, data, mechanics]) => ({ save, data, mechanics }));
     }
     return towerSdkPromise;
@@ -197,6 +197,7 @@ async function decodeWithSdk(rawJsonStr) {
 }
 
 window.towerDB = {
+    initDatabase: async () => ({ ok: true }),
     decodeSdk: decodeWithSdk,
     saveExport: async (cleanJsonStr) => {
         try { localStorage.setItem('TM_LAST_EXPORT_JSON', cleanJsonStr); } catch (_) {}
@@ -209,7 +210,22 @@ window.towerDB = {
         }
         return { ok: true };
     },
+    savePlayerExport: async (cleanJsonStr) => window.towerDB.saveExport(cleanJsonStr),
     loadLastExport: () => localStorage.getItem('TM_LAST_EXPORT_JSON') || null,
-    clearExport: () => { localStorage.removeItem('TM_LAST_EXPORT_JSON'); return { ok: true }; }
+    loadLastPlayerExport: () => localStorage.getItem('TM_LAST_EXPORT_JSON') || null,
+    loadLastSdkProfile: async () => {
+        const saved = localStorage.getItem('TM_LAST_EXPORT_JSON');
+        return saved ? await decodeWithSdk(saved) : null;
+    },
+    clearExport: () => { localStorage.removeItem('TM_LAST_EXPORT_JSON'); return { ok: true }; },
+    clearLastPlayerExport: () => window.towerDB.clearExport()
 };
 
+window.addEventListener('DOMContentLoaded', () => {
+    setTimeout(() => {
+        const saved = localStorage.getItem('TM_LAST_EXPORT_JSON');
+        if (saved && typeof window.loadExportText === 'function') {
+            window.loadExportText(saved, false);
+        }
+    }, 150);
+});
