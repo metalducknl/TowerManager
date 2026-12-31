@@ -110,28 +110,28 @@ window.TOWER_PAGES.slot5 = function renderWorkshopPage({ raw, fullData, svgs }) 
 
     const ENH_DEFS = {
         attack: Array.of(
-            { key: 'WSP_DAMAGE', name: 'Damage+', step: 0.01, fmt: (lv) => 'x' + (1 + lv * 0.01).toFixed(2) },
-            { key: 'WSP_REND_ARMOR', name: 'Rend Armor Mult+', step: 0.01, fmt: (lv) => 'x' + (1 + lv * 0.01).toFixed(2) },
-            { key: 'WSP_CRITICAL_FACTOR', name: 'Critical Factor+', step: 0.01, fmt: (lv) => 'x' + (1 + lv * 0.01).toFixed(2) },
-            { key: 'WSP_DAMAGE_PER_METER', name: 'Damage / Meter+', step: 0.01, fmt: (lv) => 'x' + (1 + lv * 0.01).toFixed(2) },
-            { key: 'WSP_SUPER_CRIT_MULTI', name: 'Super Crit Mult+', step: 0.01, fmt: (lv) => 'x' + (1 + lv * 0.01).toFixed(2) },
-            { key: 'WSP_ATTACK_SPEED', name: 'Attack Speed+', step: 0.01, fmt: (lv) => 'x' + (1 + lv * 0.01).toFixed(2) }
+            { key: 'WSP_DAMAGE', name: 'Damage+', maxLevel: 400, step: 0.01, fmt: (lv) => 'x' + (1 + lv * 0.01).toFixed(2) },
+            { key: 'WSP_REND_ARMOR', name: 'Rend Armor Mult+', maxLevel: 400, step: 0.01, fmt: (lv) => 'x' + (1 + lv * 0.01).toFixed(2) },
+            { key: 'WSP_CRITICAL_FACTOR', name: 'Critical Factor+', maxLevel: 400, step: 0.01, fmt: (lv) => 'x' + (1 + lv * 0.01).toFixed(2) },
+            { key: 'WSP_DAMAGE_PER_METER', name: 'Damage / Meter+', maxLevel: 400, step: 0.01, fmt: (lv) => 'x' + (1 + lv * 0.01).toFixed(2) },
+            { key: 'WSP_SUPER_CRIT_MULTI', name: 'Super Crit Mult+', maxLevel: 400, step: 0.01, fmt: (lv) => 'x' + (1 + lv * 0.01).toFixed(2) },
+            { key: 'WSP_ATTACK_SPEED', name: 'Attack Speed+', maxLevel: 75, step: 0.01, fmt: (lv) => 'x' + (1 + lv * 0.01).toFixed(2) }
         ),
         defense: Array.of(
-            { key: 'WSP_HEALTH', name: 'Health+', step: 0.01, fmt: (lv) => 'x' + (1 + lv * 0.01).toFixed(2) },
-            { key: 'WSP_HEALTH_REGEN', name: 'Health Regen+', step: 0.01, fmt: (lv) => 'x' + (1 + lv * 0.01).toFixed(2) },
-            { key: 'WSP_DEFENSE_ABSOLUTE', name: 'Defense Absolute+', step: 0.01, fmt: (lv) => 'x' + (1 + lv * 0.01).toFixed(2) },
-            { key: 'WSP_LAND_MINE_DAMAGE', name: 'Land Mine Damage+', step: 0.01, fmt: (lv) => 'x' + (1 + lv * 0.01).toFixed(2) },
-            { key: 'WSP_WALL_HEALTH', name: 'Wall Health+', step: 0.01, fmt: (lv) => 'x' + (1 + lv * 0.01).toFixed(2) },
-            { key: 'WSP_ORB_SIZE', name: 'Orb Size+', step: 0.01, fmt: (lv) => 'x' + (1 + lv * 0.01).toFixed(2) }
+            { key: 'WSP_HEALTH', name: 'Health+', maxLevel: 400, step: 0.01, fmt: (lv) => 'x' + (1 + lv * 0.01).toFixed(2) },
+            { key: 'WSP_HEALTH_REGEN', name: 'Health Regen+', maxLevel: 400, step: 0.01, fmt: (lv) => 'x' + (1 + lv * 0.01).toFixed(2) },
+            { key: 'WSP_DEFENSE_ABSOLUTE', name: 'Defense Absolute+', maxLevel: 400, step: 0.01, fmt: (lv) => 'x' + (1 + lv * 0.01).toFixed(2) },
+            { key: 'WSP_LAND_MINE_DAMAGE', name: 'Land Mine Damage+', maxLevel: 400, step: 0.01, fmt: (lv) => 'x' + (1 + lv * 0.01).toFixed(2) },
+            { key: 'WSP_WALL_HEALTH', name: 'Wall Health+', maxLevel: 400, step: 0.01, fmt: (lv) => 'x' + (1 + lv * 0.01).toFixed(2) },
+            { key: 'WSP_ORB_SIZE', name: 'Orb Size+', maxLevel: 200, step: 0.01, fmt: (lv) => 'x' + (1 + lv * 0.01).toFixed(2) }
         ),
         utility: Array.of(
-            { key: 'WSP_CASH_BONUS', name: 'Cash Bonus+', step: 0.01, fmt: (lv) => 'x' + (1 + lv * 0.01).toFixed(2) },
-            { key: 'WSP_COIN_BONUS', name: 'Coins / Kill Bonus+', step: 0.01, fmt: (lv) => 'x' + (1 + lv * 0.01).toFixed(2) },
-            { key: 'WSP_CELLS_PER_KILL_BONUS', name: 'Cells / Kill Bonus+', step: 0.01, fmt: (lv) => 'x' + (1 + lv * 0.01).toFixed(2) },
-            { key: 'WSP_FREE_UPGRADES', name: 'Free Upgrades+', step: 0.01, fmt: (lv) => 'x' + (1 + lv * 0.01).toFixed(2) },
-            { key: 'WSP_RECOVERY_PACKAGE', name: 'Recovery Package+', step: 0.01, fmt: (lv) => 'x' + (1 + lv * 0.01).toFixed(2) },
-            { key: 'WSP_ENEMY_LEVEL_SKIP', name: 'Enemy Level Skip+', step: 0.01, fmt: (lv) => 'x' + (1 + lv * 0.01).toFixed(2) }
+            { key: 'WSP_CASH_BONUS', name: 'Cash Bonus+', maxLevel: 300, step: 0.01, fmt: (lv) => 'x' + (1 + lv * 0.01).toFixed(2) },
+            { key: 'WSP_COIN_BONUS', name: 'Coins / Kill Bonus+', maxLevel: 200, step: 0.01, fmt: (lv) => 'x' + (1 + lv * 0.01).toFixed(2) },
+            { key: 'WSP_CELLS_PER_KILL_BONUS', name: 'Cells / Kill Bonus+', maxLevel: 200, step: 0.01, fmt: (lv) => 'x' + (1 + lv * 0.01).toFixed(2) },
+            { key: 'WSP_FREE_UPGRADES', name: 'Free Upgrades+', maxLevel: 100, step: 0.01, fmt: (lv) => 'x' + (1 + lv * 0.01).toFixed(2) },
+            { key: 'WSP_RECOVERY_PACKAGE', name: 'Recovery Package+', maxLevel: 400, step: 0.01, fmt: (lv) => 'x' + (1 + lv * 0.01).toFixed(2) },
+            { key: 'WSP_ENEMY_LEVEL_SKIP', name: 'Enemy Level Skip+', maxLevel: 60, step: 0.01, fmt: (lv) => 'x' + (1 + lv * 0.01).toFixed(2) }
         )
     };
 
@@ -263,18 +263,23 @@ window.TOWER_PAGES.slot5 = function renderWorkshopPage({ raw, fullData, svgs }) 
 
         const cards = items.map((item) => {
             const lv = Math.max(0, Number(enhMap[item.key]) || 0);
+            const maxLv = Number(item.maxLevel) || 0;
             const isUnlocked = lv > 0;
+            const isMaxed = isUnlocked && maxLv > 0 && lv >= maxLv;
             const multTxt = item.fmt(lv);
+            const pillTxt = isUnlocked ? `${lv} / ${maxLv}` : 'Locked';
+            const pillColor = !isUnlocked ? '#64748b' : (isMaxed ? '#FFB51E' : '#38bdf8');
             return `<div style="background:#0f172a;border:1.5px solid ${isUnlocked ? 'rgba(56,189,248,0.4)' : 'rgba(148,163,184,0.2)'};border-radius:10px;padding:11px 13px;display:flex;justify-content:space-between;align-items:center;gap:10px;opacity:${isUnlocked ? '1' : '0.48'};">
                 <div style="min-width:0;text-align:left;">
                     <div style="color:${isUnlocked ? '#ffffff' : '#94a3b8'};font-size:0.86rem;font-weight:900;">${item.name}</div>
                     <div style="color:#38bdf8;font-size:0.74rem;font-weight:800;font-family:Consolas,monospace;margin-top:2px;">Bonus: ${multTxt}</div>
                 </div>
-                <div style="background:#131d33;border:1px solid ${isUnlocked ? 'rgba(56,189,248,0.34)' : 'rgba(148,163,184,0.2)'};border-radius:7px;padding:5px 10px;font-family:Consolas,monospace;font-size:0.82rem;font-weight:900;color:${isUnlocked ? '#ffffff' : '#64748b'};flex-shrink:0;">
-                    ${isUnlocked ? `Lv. ${lv}` : 'Locked'}
+                <div style="background:#131d33;border:1px solid ${isUnlocked ? 'rgba(56,189,248,0.34)' : 'rgba(148,163,184,0.2)'};border-radius:7px;padding:5px 10px;font-family:Consolas,monospace;font-size:0.82rem;font-weight:900;color:${pillColor};flex-shrink:0;">
+                    ${pillTxt}
                 </div>
             </div>`;
         }).join('');
+
 
         return `<div style="background:rgba(15,23,42,0.92);border:1.5px solid rgba(56,189,248,0.32);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;">
             <div style="background:#131d33;border-bottom:1px solid rgba(56,189,248,0.25);padding:12px 14px;text-align:center;">
