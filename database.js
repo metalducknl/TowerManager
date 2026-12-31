@@ -140,12 +140,17 @@ async function decodeWithSdk(rawJsonStr) {
                 if (!chartWeapon) {
                     if (idx === 9) {
                         const lvls = Array.isArray(slot.baseStatLevels) ? slot.baseStatLevels : [];
+                        const domeDefs = [
+                            { name: 'Block %', maxLevel: 35 },
+                            { name: 'Amplification', maxLevel: 19 },
+                            { name: 'Cooldown', maxLevel: 25 }
+                        ];
                         slot.name = 'The Dome';
                         slot.chartKey = 'the_dome';
-                        slot.resolvedStats = ['Stat 1', 'Stat 2', 'Stat 3'].map((stName, sIdx) => ({
-                            name: stName,
+                        slot.resolvedStats = domeDefs.map((d, sIdx) => ({
+                            name: d.name,
                             level: Number(lvls[sIdx]) || 0,
-                            maxLevel: 0,
+                            maxLevel: d.maxLevel,
                             sdkBaseValue: null
                         }));
                     }
