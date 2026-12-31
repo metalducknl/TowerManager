@@ -34,19 +34,15 @@ window.TOWER_PAGES.slot5 = function renderWorkshopAndEnhancementsPage({ fullData
     const utlDefs = getCatDefs('utility');
     const buildPresetFromSdk = (presetIdx) => {
         const levels = {};
-        if (presetIdx === activeCurIdx && Array.isArray(ws.stats)) {
-            ws.stats.forEach((st) => {
-                if (st && st.key) levels[st.key] = Number(st.level) || 0;
-            });
-        } else {
-            const s0 = presetIdx * 20;
-            const atkSlice = Array.isArray(r.PresetAttackLevel) ? r.PresetAttackLevel.slice(s0, s0 + 20) : [];
-            const defSlice = Array.isArray(r.PresetDefenseLevel) ? r.PresetDefenseLevel.slice(s0, s0 + 20) : [];
-            const utlSlice = Array.isArray(r.PresetUtilityLevel) ? r.PresetUtilityLevel.slice(s0, s0 + 20) : [];
-            atkDefs.forEach((d, i) => { levels[d.key] = Number(atkSlice[i]) || 0; });
-            defDefs.forEach((d, i) => { levels[d.key] = Number(defSlice[i]) || 0; });
-            utlDefs.forEach((d, i) => { levels[d.key] = Number(utlSlice[i]) || 0; });
-        }
+        const s0 = presetIdx * 20;
+        const atkSlice = Array.isArray(r.PresetAttackLevel) ? r.PresetAttackLevel.slice(s0, s0 + 20) : [];
+        const defSlice = Array.isArray(r.PresetDefenseLevel) ? r.PresetDefenseLevel.slice(s0, s0 + 20) : [];
+        const utlSlice = Array.isArray(r.PresetUtilityLevel) ? r.PresetUtilityLevel.slice(s0, s0 + 20) : [];
+        atkDefs.forEach((d, i) => { levels[d.key] = Number(atkSlice[i]) || 0; });
+        defDefs.forEach((d, i) => { levels[d.key] = Number(defSlice[i]) || 0; });
+        utlDefs.forEach((d, i) => { levels[d.key] = Number(utlSlice[i]) || 0; });
+        
+    }
 
         const s0 = presetIdx * 20;
         const enhAtk = Array.isArray(r.PresetEnhancementLevel) ? r.PresetEnhancementLevel.slice(s0, s0 + 20) : [];
