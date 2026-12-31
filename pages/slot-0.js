@@ -43,14 +43,14 @@ window.TOWER_PAGES.slot0 = function renderWelcomePage({ fullData, raw, isAdmin }
                 { k: 'Lifetime Coins (LTC)', v: lt.coinsEarned || 'N/A' },
                 { k: 'Gems / Stones', v: `${typeof fmtVal === 'function' ? fmtVal(r.Gems || 0) : (r.Gems || 0)} / ${typeof fmtVal === 'function' ? fmtVal(r.Stones || r.UltimateWeaponStones || 0) : (r.Stones || r.UltimateWeaponStones || 0)}` },
                 { k: 'Highest Wave', v: (() => {
-                    const list = Object.entries(ep.wavesByTier || {})
-                        .map(([t, w]) => ({ tier: Number(t), wave: Number(w) }))
-                        .filter(item => item.wave > 0);
-                    if (!list.length) return 'N/A';
-                    const top = list.reduce((a, b) => (b.wave > a.wave ? b : a));
-                    return `T${top.tier} • W${top.wave.toLocaleString()}`;
+                    const arr = Array.isArray(r.HighestWaveThisTier) ? r.HighestWaveThisTier : [];
+                    let bestTier = 0, bestWave = 0;
+                    for (let t = 1; t < arr.length; t++) {
+                        const w = Number(arr[t]) || 0;
+                        if (w > bestWave) { bestWave = w; bestTier = t; }
+                    }
+                    return bestWave > 0 ? `T${bestTier} • W${bestWave.toLocaleString()}` : 'N/A';
                 })() }
-
             ]
         },
         {
