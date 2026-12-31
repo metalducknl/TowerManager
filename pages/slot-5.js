@@ -170,22 +170,37 @@ window.TOWER_PAGES.slot5 = function renderWorkshopPage({ raw, fullData, svgs }) 
             if ((Number(levelsMap[item.key]) || 0) > 0) highestBoughtIdx = idx;
         });
 
-        const cards = items.map((item, idx) => {
-            const lv = Math.max(0, Number(levelsMap[item.key]) || 0);
-            const maxLv = Number(item.maxLevel) || 0;
-            const isUnlocked = lv > 0 || idx <= highestBoughtIdx || isItemGroupUnlocked(item.key);
-            const isZeroLv = isUnlocked && lv === 0;
-            const pillTxt = isUnlocked ? `${lv.toLocaleString('en-US')} / ${maxLv.toLocaleString('en-US')}` : 'Locked';
-            const pillColor = !isUnlocked ? '#64748b' : (isZeroLv ? '#94a3b8' : '#38bdf8');
-            const borderCol = !isUnlocked ? 'rgba(148,163,184,0.16)' : (isZeroLv ? 'rgba(56,189,248,0.2)' : 'rgba(56,189,248,0.42)');
-            const cardOpacity = !isUnlocked ? '0.42' : (isZeroLv ? '0.78' : '1');
-            const titleColor = !isUnlocked ? '#64748b' : (isZeroLv ? '#cbd5e1' : '#ffffff');
+        const tierUnlockedArr = catKey === 'attack'
+            ? (Array.isArray(r.EnhancementTierUnlocked) ? r.EnhancementTierUnlocked : [])
+            : (catKey === 'defense'
+                ? (Array.isArray(r.EnhancementDefenseTierUnlocked) ? r.EnhancementDefenseTierUnlocked : [])
+                : (Array.isArray(r.EnhancementUtilityTierUnlocked) ? r.EnhancementUtilityTierUnlocked : []));
 
-            return `<div style="background:#0f172a;border:1.5px solid ${borderCol};border-radius:10px;padding:10px 8px;display:flex;flex-direction:column;justify-content:space-between;align-items:center;gap:7px;opacity:${cardOpacity};min-width:0;text-align:center;">
-                <div style="color:${titleColor};font-size:0.78rem;font-weight:800;line-height:1.25;min-height:2.4em;display:flex;align-items:center;justify-content:center;">
-                    ${item.label || item.key}
+        let highestBoughtIdx = -1;
+        items.forEach((it, i) => {
+            if ((Number(enhMap[it.key]) || 0) > 0) highestBoughtIdx = i;
+        });
+
+        const cards = items.map((item, idx) => {
+            const lv = Math.max(0, Number(enhMap[item.key]) || 0);
+            const maxLv = Number(item.maxLevel) || 0;
+            const reqSpent = idx === 0 ? 0 : (discountedThresholds[idx - 1] || Infinity);
+            const isUnlocked = lv > 0
+                || Boolean(tierUnlockedArr[idx])
+                || idx <= highestBoughtIdx
+                || (highestBoughtIdx >= 0 && spent >= reqSpent);
+            const isZeroLv = isUnlocked && lv === 0;
+            const isMaxed = isUnlocked && maxLv > 0 && lv >= maxLv;
+            const multTxt = item.fmt(lv);
+            const pillTxt = isUnlocked ? `${lv} / ${maxLv}` : 'Locked';
+            const pillColor = !isUnlocked ? '#64748b' : (isMaxed ? '#FFB51E' : (isZeroLv ? '#94a3b8' : '#38bdf8'));
+            const cardOpacity = !isUnlocked ? '0.48' : (isZeroLv ? '0.82' : '1');
+            return `<div style="background:#0f172a;border:1.5px solid ${isUnlocked ? 'rgba(56,189,248,0.4)' : 'rgba(148,163,184,0.2)'};border-radius:10px;padding:11px 13px;display:flex;justify-content:space-between;align-items:center;gap:10px;opacity:${cardOpacity};">
+                <div style="min-width:0;text-align:left;">
+                    <div style="color:${isUnlocked ? '#ffffff' : '#94a3b8'};font-size:0.86rem;font-weight:900;">${item.name}</div>
+                    <div style="color:#38bdf8;font-size:0.74rem;font-weight:800;font-family:Consolas,monospace;margin-top:2px;">Bonus: ${multTxt}</div>
                 </div>
-                <div style="width:100%;background:#131d33;border:1px solid ${borderCol};border-radius:7px;padding:4px 6px;font-family:Consolas,monospace;font-size:0.76rem;font-weight:900;color:${pillColor};white-space:nowrap;">
+                <div style="background:#131d33;border:1px solid ${isUnlocked ? 'rgba(56,189,248,0.34)' : 'rgba(148,163,184,0.2)'};border-radius:7px;padding:5px 10px;font-family:Consolas,monospace;font-size:0.82rem;font-weight:900;color:${pillColor};flex-shrink:0;">
                     ${pillTxt}
                 </div>
             </div>`;
