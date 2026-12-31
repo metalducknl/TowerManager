@@ -191,10 +191,37 @@ body {
 <script src="js/consent-sync.js"></script>
 <script src="app.js"></script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');</script>
-    <script>
+<style id="tm-responsive-fix">
+@media (max-width: 1599px), (max-height: 919px) {
+    html, body {
+        overflow-y: auto !important;
+        overflow-x: hidden !important;
+        height: auto !important;
+        min-height: 100vh !important;
+    }
+    #appView, #hubContent {
+        height: auto !important;
+        max-height: none !important;
+        overflow: visible !important;
+    }
+}
+@media (max-width: 980px) {
+    #hubContent [style*="grid-template-columns:repeat(5"],
+    #hubContent [style*="grid-template-columns:repeat(4"],
+    #hubContent [style*="grid-template-columns:repeat(3"] {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
+}
+@media (max-width: 600px) {
+    #hubContent [style*="grid-template-columns:repeat("] {
+        grid-template-columns: 1fr !important;
+    }
+}
+</style>
+<script>
 (() => {
-    const DESIGN_W = 1600;
-    const DESIGN_H = 920;
+    const DESIGN_W = 1520;
+    const DESIGN_H = 880;
 
     function applyResponsiveScale() {
         const vw = window.innerWidth || document.documentElement.clientWidth || DESIGN_W;
@@ -203,12 +230,11 @@ body {
         let scale = 1;
         if (vw < DESIGN_W || vh < DESIGN_H) {
             scale = Math.min(vw / DESIGN_W, vh / DESIGN_H);
-            scale = Math.max(0.68, Math.min(1, Number(scale.toFixed(3))));
+            scale = Math.max(0.75, Math.min(1, Number(scale.toFixed(3))));
         }
 
         document.documentElement.style.setProperty('--tm-ui-scale', String(scale));
         document.body.style.zoom = scale === 1 ? '' : String(scale);
-        document.body.style.height = scale === 1 ? '100vh' : `${(100 / scale).toFixed(2)}vh`;
     }
 
     window.addEventListener('resize', applyResponsiveScale);
