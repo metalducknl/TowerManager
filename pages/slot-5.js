@@ -209,3 +209,93 @@ window.TOWER_PAGES.slot5 = function renderWorkshopAndEnhancementsPage({ fullData
         });
         return total;
     };
+    const renderEnhColumn = (catKey, title, items, sdkSpent) => {
+        const { mult: costMult, totalDiscPct } = getCatDiscInfo(catKey);
+        const spent = (pIdx === activeCurIdx) ? (Number(sdkSpent) || 0) : calcPresetEnhSpent(items, enhMap, costMult);
+
+        const activeCount = items.filter((it) => (Number(enhMap[it.key]) || 0) > 0).length;
+        const minTierIdx = Math.max(0, activeCount - 1);
+        const discountedThresholds = BASE_ENH_THRESHOLDS.map((t) => t * costMult);
+        const nextThreshold = discountedThresholds.find((t, idx) => idx >= minTierIdx && spent < t) || null;
+        const remaining = nextThreshold ? Math.max(0, nextThreshold - spent) : 0;
+        const nextTxt = nextThreshold ? formatCoinsShort(nextThreshold) : 'MAX';
+        const pct = nextThreshold ? Math.min(100, (spent / nextThreshold) * 100) : 100;
+
+        const tierUnlockedArr = catKey === 'attack'
+            ? (Array.isArray(r.EnhancementTierUnlocked) ? r.EnhancementTierUnlocked : [])
+            : (catKey === 'defense'
+                ? (Array.isArray(r.EnhancementDefenseTierUnlocked) ? r.EnhancementDefenseTierUnlocked : [])
+                : (Array.isArray(r.EnhancementUtilityTierUnlocked) ? r.EnhancementUtilityTierUnlocked : []));
+
+        let highestBoughtIdx = -1;
+        items.forEach((it, i) => {
+            if ((Number(enhMap[it.key]) || 0) > 0) highestBoughtIdx = i;
+        });
+
+        const cards = items.map((item, idx) => {
+            const lv = Math.max(0, Number(enhMap[item.key]) || 0);
+            const maxLv = Number(item.maxLevel) || 0;
+            const reqSpent = idx === 0 ? 0 : (discountedThresholds[idx - 1] || Infinity);
+            const isUnlocked = lv > 0 || Boolean(tierUnlockedArr[idx]) || idx <= highestBoughtIdx || (highestBoughtIdx >= 0 && spent >= reqSpent);
+            const isZeroLv = isUnlocked && lv === 0;
+            const isMaxed = isUnlocked && maxLv > 0 && lv >= maxLv;
+            const multTxt = item.fmt(lv);
+            const pillTxt = isUnlocked ? `${lv} / ${maxLv}` : 'Locked';
+            const pillColor = !isUnlocked ? '#64748b' : (isMaxed ? '#FFB51E' : (isZeroLv ? '#94a3b8' : '#38bdf8'));
+            const cardOpacity = !isUnlocked ? '0.48' : (isZeroLv ? '0.82' : '1');
+            return `<div style="background:#0f172a;border:1.5px solid ${isUnlocked ? 'rgba(56,189,248,0.4)' : 'rgba(148,163,184,0.2)'};border-radius:10px;padding:11px 13px;display:flex;justify-content:space-between;align-items:center;gap:10px;opacity:${cardOpacity};">
+                <div style="min-width:0;text-align:left;">
+                    <div style="color:${isUnlocked ? '#ffffff' : '#94a3b8'};font-size:0.86rem;font-weight:900;">${item.name}</div>
+                    <div style="color:#38bdf8;font-size:0.74rem;font-weight:800;font-family:Consolas,monospace;margin-top:2px;">Bonus: ${multTxt}</div>
+                </div>
+                <div style="background:#131d33;border:1px solid ${isUnlocked ? 'rgba(56,189,248,0.34)' : 'rgba(148,163,184,0.2)'};border-radius:7px;padding:5px 10px;font-family:Consolas,monospace;font-size:0.82rem;font-weight:900;color:${pillColor};flex-shrink:0;">${pillTxt}</div>
+            </div>`;
+        }).join('');
+
+        return `<div style="background:rgba(15,23,42,0.92);border:1.5px solid rgba(56,189,248,0.32);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;">
+            <div style="background:#131d33;border-bottom:1px solid rgba(56,189,248,0.25);padding:12px 14px;text-align:center;">
+                <h3 style="color:#ffffff;font-size:1.46rem;font-weight:900;letter-spacing:0.4px;margin:0;">${title}</h3>
+                ${totalDiscPct > 0 ? `<div style="color:#38bdf8;font-size:0.68rem;font-weight:800;margin-top:2px;">Lab &amp; Vault Discount: -${totalDiscPct.toFixed(1)}%</div>` : ''}
+            </div>
+            <div style="padding:11px;display:flex;flex-direction:column;gap:8px;flex:1;">${cards}</div>
+            <div style="background:#131d33;border-top:1px solid rgba(56,189,248,0.25);padding:12px 14px;display:flex;flex-direction:column;gap:5px;text-align:center;">
+                <div style="color:#94a3b8;font-size:0.66rem;font-weight:800;letter-spacing:0.9px;text-transform:uppercase;">Spent / Next Unlock</div>
+                <div style="font-family:Consolas,monospace;font-size:1.12rem;font-weight:900;color:#ffffff;"><span style="color:#38bdf8;">${formatCoinsShort(spent)}</span> <span style="color:#64748b;">/</span> ${nextTxt}</div>
+                <div style="color:#94a3b8;font-size:0.72rem;font-weight:800;font-family:Consolas,monospace;">${nextThreshold ? `Unlock after spending: ${truncCoins(remaining)}` : 'All Tiers Unlocked'}</div>
+                <div style="width:100%;height:6px;background:#0f172a;border-radius:999px;overflow:hidden;border:1px solid rgba(56,189,248,0.25);margin-top:2px;"><div style="width:${pct.toFixed(1)}%;height:100%;background:linear-gradient(90deg,#0284c7,#38bdf8);"></div></div>
+            </div>
+        </div>`;
+    };
+
+    const presetButtonsHtml = presetNames.slice(0, maxUnlockedIdx + 1).map((pName, idx) => {
+        const selected = idx === pIdx;
+        const isEquipped = idx === activeCurIdx;
+        const cleanName = String(pName || `Preset ${idx + 1}`);
+        return `<button type="button" onclick="window.setWorkshopPreset(${idx})" style="background:${selected ? 'rgba(56,189,248,0.2)' : '#0f172a'};border:1.5px solid ${selected ? '#38bdf8' : 'rgba(148,163,184,0.25)'};color:${selected ? '#ffffff' : '#94a3b8'};border-radius:9px;padding:6px 13px;font-size:0.78rem;font-weight:900;cursor:pointer;display:inline-flex;align-items:center;gap:6px;"><span>${cleanName}</span>${isEquipped ? `<span style="background:rgba(56,189,248,0.22);border:1px solid #38bdf8;color:#38bdf8;font-size:0.6rem;padding:1px 6px;border-radius:999px;">ACTIVE</span>` : ''}</button>`;
+    }).join('');
+
+    const sections = !isEnhMode
+        ? [`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:12px;align-items:start;width:100%;">${renderWorkshopColumn('Attack', atkDefs)}${renderWorkshopColumn('Defense', defDefs)}${renderWorkshopColumn('Utility', utlDefs)}</div>`]
+        : [`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:12px;align-items:start;width:100%;">${renderEnhColumn('attack', 'Attack', ENH_DEFS.attack, meta.totalCoinsSpentAttackEnhancements)}${renderEnhColumn('defense', 'Defense', ENH_DEFS.defense, meta.totalCoinsSpentDefenseEnhancements)}${renderEnhColumn('utility', 'Utility', ENH_DEFS.utility, meta.totalCoinsSpentUtilityEnhancements)}</div>`];
+
+    const totalCoinsWs = formatCoinsShort(meta.totalCoinsSpentWorkshop);
+    const totalCoinsEnh = formatCoinsShort(meta.totalCoinsSpentEnhancements);
+
+    return `<div style="background:linear-gradient(180deg,rgba(15,23,42,0.92),rgba(11,18,34,0.94));border:1px solid rgba(56,189,248,0.35);border-top:3px solid #38bdf8;border-radius:18px;padding:clamp(18px,2.4vw,26px);box-shadow:0 22px 55px rgba(0,0,0,0.65);display:flex;flex-direction:column;gap:14px;">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;padding-bottom:12px;border-bottom:1px solid rgba(148,163,184,0.14);flex-shrink:0;text-align:left;">
+            <div style="display:flex;align-items:center;gap:12px;">${svgs?.SVG_TOWER || ''}<div><div style="color:#38bdf8;font-size:0.7rem;font-weight:800;letter-spacing:1.3px;text-transform:uppercase;">Tower Dashboard &bull;</div><h2 style="color:#ffffff;font-size:1.5rem;font-weight:900;">Workshop &amp; Enhancements</h2></div></div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;">
+                <div style="background:#0f172a;border:1px solid rgba(56,189,248,0.32);border-radius:9px;padding:6px 12px;text-align:center;"><div style="color:#94a3b8;font-size:0.62rem;font-weight:800;">WORKSHOP SPENT</div><div style="color:#ffffff;font-size:0.95rem;font-weight:900;font-family:Consolas,monospace;">${totalCoinsWs}</div></div>
+                <div style="background:#0f172a;border:1px solid rgba(56,189,248,0.32);border-radius:9px;padding:6px 12px;text-align:center;"><div style="color:#94a3b8;font-size:0.62rem;font-weight:800;">ENHANCEMENTS SPENT</div><div style="color:#ffffff;font-size:0.95rem;font-weight:900;font-family:Consolas,monospace;">${totalCoinsEnh}</div></div>
+            </div>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;flex-shrink:0;">
+            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">${presetButtonsHtml}</div>
+            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">
+                <button type="button" onclick="window.setWorkshopMode('workshop')" style="background:${!isEnhMode ? 'rgba(56,189,248,0.22)' : '#0f172a'};border:1.5px solid ${!isEnhMode ? '#38bdf8' : 'rgba(148,163,184,0.25)'};color:${!isEnhMode ? '#ffffff' : '#94a3b8'};border-radius:8px;padding:6px 13px;font-size:0.78rem;font-weight:900;cursor:pointer;">Workshop</button>
+                <button type="button" onclick="window.setWorkshopMode('enhancements')" style="background:${isEnhMode ? 'rgba(56,189,248,0.22)' : '#0f172a'};border:1.5px solid ${isEnhMode ? '#38bdf8' : 'rgba(148,163,184,0.25)'};color:${isEnhMode ? '#ffffff' : '#94a3b8'};border-radius:8px;padding:6px 13px;font-size:0.78rem;font-weight:900;cursor:pointer;">Enhancements Shop</button>
+            </div>
+        </div>
+        <div style="flex:1;min-height:0;overflow-y:auto;padding-right:6px;"><div style="display:flex;flex-direction:column;gap:12px;width:100%;">${sections.join('')}</div></div>
+    </div>`;
+};
