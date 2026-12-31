@@ -33,40 +33,11 @@ window.TOWER_PAGES.slot5 = function renderWorkshopAndEnhancementsPage({ fullData
     const defDefs = getCatDefs('defense');
     const utlDefs = getCatDefs('utility');
     const buildPresetFromSdk = (presetIdx) => {
-        const levels = {};
-        const s0 = presetIdx * 20;
-        const atkSlice = Array.isArray(r.PresetAttackLevel) ? r.PresetAttackLevel.slice(s0, s0 + 20) : [];
-        const defSlice = Array.isArray(r.PresetDefenseLevel) ? r.PresetDefenseLevel.slice(s0, s0 + 20) : [];
-        const utlSlice = Array.isArray(r.PresetUtilityLevel) ? r.PresetUtilityLevel.slice(s0, s0 + 20) : [];
-        atkDefs.forEach((d, i) => { levels[d.key] = Number(atkSlice[i]) || 0; });
-        defDefs.forEach((d, i) => { levels[d.key] = Number(defSlice[i]) || 0; });
-        utlDefs.forEach((d, i) => { levels[d.key] = Number(utlSlice[i]) || 0; });
-
-        const enhAtk = Array.isArray(r.PresetEnhancementLevel) ? r.PresetEnhancementLevel.slice(s0, s0 + 20) : [];
-        const enhDef = Array.isArray(r.PresetEnhancementDefenseLevel) ? r.PresetEnhancementDefenseLevel.slice(s0, s0 + 20) : [];
-        const enhUtl = Array.isArray(r.PresetEnhancementUtilityLevel) ? r.PresetEnhancementUtilityLevel.slice(s0, s0 + 20) : [];
-
-        const enhancementLevels = {
-            WSP_DAMAGE: Number(enhAtk.at(0)) || 0,
-            WSP_REND_ARMOR: Number(enhAtk.at(1)) || 0,
-            WSP_CRITICAL_FACTOR: Number(enhAtk.at(2)) || 0,
-            WSP_DAMAGE_PER_METER: Number(enhAtk.at(3)) || 0,
-            WSP_SUPER_CRIT_MULTI: Number(enhAtk.at(4)) || 0,
-            WSP_ATTACK_SPEED: Number(enhAtk.at(5)) || 0,
-            WSP_HEALTH: Number(enhDef.at(0)) || 0,
-            WSP_HEALTH_REGEN: Number(enhDef.at(1)) || 0,
-            WSP_DEFENSE_ABSOLUTE: Number(enhDef.at(2)) || 0,
-            WSP_LAND_MINE_DAMAGE: Number(enhDef.at(3)) || 0,
-            WSP_WALL_HEALTH: Number(enhDef.at(4)) || 0,
-            WSP_ORB_SIZE: Number(enhDef.at(5)) || 0,
-            WSP_CASH_BONUS: Number(enhUtl.at(0)) || 0,
-            WSP_COIN_BONUS: Number(enhUtl.at(1)) || 0,
-            WSP_CELLS_PER_KILL_BONUS: Number(enhUtl.at(2)) || 0,
-            WSP_FREE_UPGRADES: Number(enhUtl.at(3)) || 0,
-            WSP_RECOVERY_PACKAGE: Number(enhUtl.at(4)) || 0,
-            WSP_ENEMY_LEVEL_SKIP: Number(enhUtl.at(5)) || 0
+        const presetObj = (Array.isArray(ws.presets) && ws.presets[presetIdx]) || ws.active || {};
+        return {
+            levels: presetObj.levels || {},
+            enhancementLevels: presetObj.enhancementLevels || {}
         };
-        return { levels, enhancementLevels };
     };
 
     const selectedPresetObj = buildPresetFromSdk(pIdx);
