@@ -1,0 +1,19 @@
+{
+  "admins": [
+    {
+      "isAdmin": true,
+      "Name": "MetalDuckNL",
+      "ID": "35E10AF61375A762"
+    },
+    {
+      "isAdmin": true,
+      "Name": "RubberDuckNLD",
+      "ID": "799C53CDDF7E3355"
+    },
+    {
+      "isAdmin": true,
+      "Name": "ZVDB",
+      "ID": "FC08AAB974ABDBAF"
+    }
+  ]
+}
