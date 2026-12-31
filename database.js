@@ -131,13 +131,26 @@ async function decodeWithSdk(rawJsonStr) {
         }
 
         const uws = save.readUltimateWeaponsFromSaveRoot ? save.readUltimateWeaponsFromSaveRoot(parsed) : null;
-        const UW_KEYS = ['chain_lightning', 'smart_missiles', 'death_wave', 'chrono_field', 'inner_land_mines', 'golden_tower', 'poison_swamp', 'black_hole', 'spotlight'];
+        const UW_KEYS = ['chain_lightning', 'smart_missiles', 'death_wave', 'chrono_field', 'inner_land_mines', 'golden_tower', 'poison_swamp', 'black_hole', 'spotlight', 'the_dome'];
         if (uws && Array.isArray(uws.slots) && data.uwStoneChartData) {
             for (const slot of uws.slots) {
                 const idx = Number(slot.slotIndex);
                 const chartKey = UW_KEYS[idx];
                 const chartWeapon = chartKey ? data.uwStoneChartData[chartKey] : null;
-                if (!chartWeapon) continue;
+                if (!chartWeapon) {
+                    if (idx === 9) {
+                        const lvls = Array.isArray(slot.baseStatLevels) ? slot.baseStatLevels : [];
+                        slot.name = 'The Dome';
+                        slot.chartKey = 'the_dome';
+                        slot.resolvedStats = ['Stat 1', 'Stat 2', 'Stat 3'].map((stName, sIdx) => ({
+                            name: stName,
+                            level: Number(lvls[sIdx]) || 0,
+                            maxLevel: 0,
+                            sdkBaseValue: null
+                        }));
+                    }
+                    continue;
+                }
                 slot.name = chartWeapon.name;
                 slot.chartKey = chartKey;
                 const lvls = Array.isArray(slot.baseStatLevels) ? slot.baseStatLevels : [];
@@ -288,3 +301,4 @@ window.addEventListener('DOMContentLoaded', () => {
         }
     }, 150);
 });
+
