@@ -189,10 +189,11 @@ window.TOWER_PAGES.slot4 = function renderUltimateWeaponsPage({ fullData, svgs }
             { label: 'Quantity', val: '' + (getBase(u, 2, 1) + getSubBonus('Spotlight - Quantity')) }
         ],
         9: (u) => [
-            { label: 'Stat 1', val: 'Lv. ' + (Number(u?.stats?.at(0)?.level) || 0) },
-            { label: 'Stat 2', val: 'Lv. ' + (Number(u?.stats?.at(1)?.level) || 0) },
-            { label: 'Stat 3', val: 'Lv. ' + (Number(u?.stats?.at(2)?.level) || 0) }
+            { label: 'Block %', val: (40.0 + (Number(u?.stats?.at(0)?.level) || 0) * 1.0 + getSubBonus('Dome - Block')).toFixed(1) + '%' },
+            { label: 'Amplification', val: (1.0 + (Number(u?.stats?.at(1)?.level) || 0) * 0.5 + getSubBonus('Dome - Amplification')).toFixed(1) + '%' },
+            { label: 'Cooldown', val: formatCd(300 - (Number(u?.stats?.at(2)?.level) || 0) * 10 + getSubBonus('Dome - Cooldown')) }
         ]
+
     };
     if (!document.getElementById('uwInspectAnimStyle')) {
         const st = document.createElement('style');
@@ -355,11 +356,14 @@ window.TOWER_PAGES.slot4 = function renderUltimateWeaponsPage({ fullData, svgs }
             ]
         },
         9: {
-            desc: () => 'Deploys a protective Dome around the Tower.',
+            desc: (s) => `Blocks ${s.at(0)?.val} of all incoming enemy damage. Every ${s.at(2)?.val}, the Dome gets stronger, but a hit resets it to its base.`,
             getEnhancements: () => [
-                { text: 'Ultimate Weapons Overall Damage Bonus from The Vault', val: `+${vaultUltPct}%`, active: vaultUltPct > 0 }
+                getModSubRow('The Dome - Block %'),
+                getModSubRow('The Dome - Amplification'),
+                getModSubRow('The Dome - Cooldown')
             ]
         }
+
     };
     window.closeUwInspect = () => { const ov = document.getElementById('uwInspectOverlay'); if (ov) ov.remove(); };
 
