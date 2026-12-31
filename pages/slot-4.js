@@ -187,6 +187,11 @@ window.TOWER_PAGES.slot4 = function renderUltimateWeaponsPage({ fullData, svgs }
             { label: 'Bonus', val: 'x' + (getBase(u, 0, 8) + getSubBonus('Spotlight - Bonus')).toFixed(1) },
             { label: 'Angle', val: (getBase(u, 1, 30) + getSubBonus('Spotlight - Angle')) + '°' },
             { label: 'Quantity', val: '' + (getBase(u, 2, 1) + getSubBonus('Spotlight - Quantity')) }
+        ],
+        9: (u) => [
+            { label: 'Stat 1', val: 'Lv. ' + (Number(u?.stats?.at(0)?.level) || 0) },
+            { label: 'Stat 2', val: 'Lv. ' + (Number(u?.stats?.at(1)?.level) || 0) },
+            { label: 'Stat 3', val: 'Lv. ' + (Number(u?.stats?.at(2)?.level) || 0) }
         ]
     };
     if (!document.getElementById('uwInspectAnimStyle')) {
@@ -203,7 +208,7 @@ window.TOWER_PAGES.slot4 = function renderUltimateWeaponsPage({ fullData, svgs }
         document.head.appendChild(st);
     }
 
-    const UW_ICON_SLUG = { 0: 'cl_uw', 1: 'sm_uw', 2: 'dw_uw', 3: 'cf_uw', 4: 'ilm_uw', 5: 'gt_uw', 6: 'ps_uw', 7: 'bh_uw', 8: 'sl_uw' };
+    const UW_ICON_SLUG = { 0: 'cl_uw', 1: 'sm_uw', 2: 'dw_uw', 3: 'cf_uw', 4: 'ilm_uw', 5: 'gt_uw', 6: 'ps_uw', 7: 'bh_uw', 8: 'sl_uw', 9: 'td_uw' };
 
     const getModSubRow = (subLabel) => {
         const found = activeSubs.find((s) => s && s.label && s.label.toLowerCase() === subLabel.toLowerCase());
@@ -347,6 +352,12 @@ window.TOWER_PAGES.slot4 = function renderUltimateWeaponsPage({ fullData, svgs }
                 getModSubRow('Spotlight - Bonus'),
                 getModSubRow('Spotlight - Angle'),
                 getModSubRow('Spotlight - Quantity')
+            ]
+        },
+        9: {
+            desc: () => 'Deploys a protective Dome around the Tower.',
+            getEnhancements: () => [
+                { text: 'Ultimate Weapons Overall Damage Bonus from The Vault', val: `+${vaultUltPct}%`, active: vaultUltPct > 0 }
             ]
         }
     };
