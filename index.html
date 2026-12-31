@@ -191,5 +191,31 @@ body {
 <script src="js/consent-sync.js"></script>
 <script src="app.js"></script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');</script>
+    <script>
+(() => {
+    const DESIGN_W = 1600;
+    const DESIGN_H = 920;
+
+    function applyResponsiveScale() {
+        const vw = window.innerWidth || document.documentElement.clientWidth || DESIGN_W;
+        const vh = window.innerHeight || document.documentElement.clientHeight || DESIGN_H;
+
+        let scale = 1;
+        if (vw < DESIGN_W || vh < DESIGN_H) {
+            scale = Math.min(vw / DESIGN_W, vh / DESIGN_H);
+            scale = Math.max(0.68, Math.min(1, Number(scale.toFixed(3))));
+        }
+
+        document.documentElement.style.setProperty('--tm-ui-scale', String(scale));
+        document.body.style.zoom = scale === 1 ? '' : String(scale);
+        document.body.style.height = scale === 1 ? '100vh' : `${(100 / scale).toFixed(2)}vh`;
+    }
+
+    window.addEventListener('resize', applyResponsiveScale);
+    window.addEventListener('DOMContentLoaded', applyResponsiveScale);
+    applyResponsiveScale();
+})();
+</script>
+
 </body>
 </html>
