@@ -583,6 +583,25 @@ async function renderActivePage(slotNumber) {
     }
 }
 
+async function checkAdminFromJson(pid) {
+    if (!pid) return { isAdmin: false, name: '' };
+    try {
+        const res = await fetch(`admins.json?v=${Math.floor(Date.now() / 60000)}`, { cache: 'no-store' });
+        if (res.ok) {
+            const data = await res.json();
+            const list = Array.isArray(data?.admins) ? data.admins : (Array.isArray(data) ? data : []);
+            const match = list.find((a) => a && a.isAdmin === true && String(a.ID || a.id || '').trim().toUpperCase() === pid);
+            if (match) return { isAdmin: true, name: String(match.Name || match.name || '') };
+        }
+    } catch (err) {
+        console.warn('Could not load admins.json:', err);
+    }
+    if (typeof ADMIN_PLAYER_ID !== 'undefined' && pid === String(ADMIN_PLAYER_ID).trim().toUpperCase()) {
+        return { isAdmin: true, name: 'MetalDuckNL' };
+    }
+    return { isAdmin: false, name: '' };
+}
+
 async function loadExportText(rawStr, animate) {
     if (!rawStr || typeof rawStr !== 'string') return;
     let clean = rawStr.trim();
@@ -599,7 +618,8 @@ async function loadExportText(rawStr, animate) {
     }
 
     const pid = String(raw.PlayerID || '').trim().toUpperCase();
-    const isAdmin = (pid === ADMIN_PLAYER_ID);
+    const adminCheck = await checkAdminFromJson(pid);
+    const isAdmin = adminCheck.isAdmin;
 
     if (animate) await playProcessingAnimation(isAdmin);
 
