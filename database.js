@@ -109,18 +109,87 @@ async function decodeWithSdk(rawJsonStr) {
             }
         }
         const labs = save.readLabsFromSaveRoot ? save.readLabsFromSaveRoot(parsed) : null;
+        const uws = save.readUltimateWeaponsFromSaveRoot ? save.readUltimateWeaponsFromSaveRoot(parsed) : null;
+        const UW_KEYS = ['chain_lightning', 'smart_missiles', 'death_wave', 'chrono_field', 'inner_land_mines', 'golden_tower', 'poison_swamp', 'black_hole', 'spotlight', 'the_dome'];
+        if (uws && Array.isArray(uws.slots) && data.uwStoneChartData) {
+            for (const slot of uws.slots) {
+                const idx = Number(slot.slotIndex);
+                const chartKey = UW_KEYS[idx];
+                const chartWeapon = chartKey ? data.uwStoneChartData[chartKey] : null;
+                if (!chartWeapon) {
+                    if (idx === 9) {
+                        const lvls = Array.isArray(slot.baseStatLevels) ? slot.baseStatLevels : [];
+                        const domeDefs = [
+                            { name: 'Block %', maxLevel: 35 },
+                            { name: 'Amplification', maxLevel: 19 },
+                            { name: 'Cooldown', maxLevel: 25 }
+                        ];
+                        slot.name = 'The Dome';
+                        slot.chartKey = 'the_dome';
+                        slot.resolvedStats = domeDefs.map((d, sIdx) => ({
+                            name: d.name,
+                            level: Number(lvls[sIdx]) || 0,
+                            maxLevel: d.maxLevel,
+                            sdkBaseValue: null
+                        }));
+                    }
+                    continue;
+                }
+                slot.name = chartWeapon.name;
+                slot.chartKey = chartKey;
+                const lvls = Array.isArray(slot.baseStatLevels) ? slot.baseStatLevels : [];
+                slot.resolvedStats = chartWeapon.stats.slice(0, 3).map((stObj, sIdx) => {
+                    const lvl = Number(lvls[sIdx]) || 0;
+                    const levelsArr = Array.isArray(stObj.levels) ? stObj.levels : [];
+                    const row = levelsArr.find((r) => Number(r.level) === lvl) || levelsArr[lvl] || null;
+                    const maxStLvl = levelsArr.length > 0 ? Number(levelsArr[levelsArr.length - 1].level) || 0 : 0;
+                    return { name: stObj.name === 'Multiplier' ? 'Bonus' : stObj.name, level: lvl, maxLevel: maxStLvl, sdkBaseValue: row && row.value !== undefined ? row.value : null };
+                });
+            }
+        }
+
         if (labs && Array.isArray(labs.researches)) {
             const labCat = Array.isArray(data.LAB_CATALOG) ? data.LAB_CATALOG : [];
             const labBySlug = new Map(labCat.map((item) => [item.slug, item]));
             const labByName = new Map(labCat.map((item) => [String(item.name || '').toLowerCase(), item]));
+            const hwArr = Array.isArray(rawParsed.HighestWaveThisTier) ? rawParsed.HighestWaveThisTier : [];
+            const bestWavesByTier = {};
+            for (let t = 1; t < hwArr.length; t++) bestWavesByTier[t] = Number(hwArr[t]) || 0;
+
+            const activeIdxSet = new Set((Array.isArray(labs.activeQueue) ? labs.activeQueue : []).map((q) => Number(q?.labIndex)));
+            const unlockedUwKeys = new Set((Array.isArray(uws?.slots) ? uws.slots : []).filter((u) => u && u.unlocked).map((u) => String(u.chartKey || '')));
+            const wallUnlockRow = labs.researches.find((x) => x && (x.slug === 'wall' || /^the wall$/i.test(String(x.displayName || ''))));
+            const hasWallUnlocked = Number(wallUnlockRow?.level || 0) > 0;
+
             for (const r of labs.researches) {
                 const entry = (r.slug && labBySlug.get(r.slug)) || (r.displayName && labByName.get(String(r.displayName).toLowerCase())) || null;
-                const maxLvl = (entry && Array.isArray(entry.levels) && entry.levels.length > 0) ? entry.levels.length : 0;
+                const rawMax = (entry && Array.isArray(entry.levels) && entry.levels.length > 0) ? entry.levels.length : 0;
+                const isMastery = String(r.category || entry?.category || '') === 'Card Masteries';
+                const maxLvl = (isMastery && rawMax === 10) ? 9 : rawMax;
                 const curLv = Math.max(0, Number(r.level) || 0);
                 const nextRow = (entry && Array.isArray(entry.levels) && curLv < maxLvl) ? entry.levels[curLv] : null;
+                const slugStr = String(r.slug || entry?.slug || '');
+
+                let milestoneOk = true;
+                if (slugStr && typeof data.isLabUnlockedByTierPersonalBests === 'function') {
+                    milestoneOk = Boolean(data.isLabUnlockedByTierPersonalBests(slugStr, bestWavesByTier));
+                }
+                let prereqOk = true;
+                if (/^wall_/.test(slugStr) && !hasWallUnlocked) prereqOk = false;
+                if (/chain_lightning|shock_/.test(slugStr) && !unlockedUwKeys.has('chain_lightning')) prereqOk = false;
+                if (/smart_missile|missile_/.test(slugStr) && !unlockedUwKeys.has('smart_missiles')) prereqOk = false;
+                if (/death_wave/.test(slugStr) && !unlockedUwKeys.has('death_wave')) prereqOk = false;
+                if (/chrono_field/.test(slugStr) && !unlockedUwKeys.has('chrono_field')) prereqOk = false;
+                if (/inner_land_mine|inner_mine/.test(slugStr) && !unlockedUwKeys.has('inner_land_mines')) prereqOk = false;
+                if (/golden_tower/.test(slugStr) && !unlockedUwKeys.has('golden_tower')) prereqOk = false;
+                if (/poison_swamp|swamp_/.test(slugStr) && !unlockedUwKeys.has('poison_swamp')) prereqOk = false;
+                if (/black_hole/.test(slugStr) && !unlockedUwKeys.has('black_hole')) prereqOk = false;
+                if (/spotlight/.test(slugStr) && !unlockedUwKeys.has('spotlight')) prereqOk = false;
+
                 r.maxLevel = maxLvl;
                 r.isMaxed = maxLvl > 0 && curLv >= maxLvl;
                 r.inCatalog = Boolean(entry);
+                r.isUnlocked = curLv > 0 || activeIdxSet.has(Number(r.index)) || (milestoneOk && prereqOk);
                 r.nextCost = nextRow ? (Number(nextRow.cost) || 0) : 0;
                 r.nextDuration = nextRow ? String(nextRow.duration || '') : '';
             }
