@@ -116,9 +116,13 @@ async function decodeWithSdk(rawJsonStr) {
             for (const r of labs.researches) {
                 const entry = (r.slug && labBySlug.get(r.slug)) || (r.displayName && labByName.get(String(r.displayName).toLowerCase())) || null;
                 const maxLvl = (entry && Array.isArray(entry.levels) && entry.levels.length > 0) ? entry.levels.length : 0;
+                const curLv = Math.max(0, Number(r.level) || 0);
+                const nextRow = (entry && Array.isArray(entry.levels) && curLv < maxLvl) ? entry.levels[curLv] : null;
                 r.maxLevel = maxLvl;
-                r.isMaxed = maxLvl > 0 && Number(r.level) >= maxLvl;
+                r.isMaxed = maxLvl > 0 && curLv >= maxLvl;
                 r.inCatalog = Boolean(entry);
+                r.nextCost = nextRow ? (Number(nextRow.cost) || 0) : 0;
+                r.nextDuration = nextRow ? String(nextRow.duration || '') : '';
             }
         }
 
