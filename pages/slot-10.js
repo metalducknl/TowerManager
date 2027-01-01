@@ -1,129 +1,242 @@
 window.TOWER_PAGES = window.TOWER_PAGES || {};
 
-window.TOWER_PAGES.slot10 = function renderPlayerProfilePage({ raw, fullData, isAdmin, fmt, svgs }) {
-    const sdk = (fullData && fullData.sdk) ? fullData.sdk : {};
-    const lt = (sdk.lifetime && sdk.lifetime.values) ? sdk.lifetime.values : {};
-    const wsMeta = (sdk.workshop && sdk.workshop.meta) ? sdk.workshop.meta : {};
-    const labInfo = sdk.labs || {};
-    const cardInfo = sdk.cards || {};
-    const uwSlots = (sdk.ultimateWeapons && Array.isArray(sdk.ultimateWeapons.slots)) ? sdk.ultimateWeapons.slots : [];
-    const modEq = (sdk.modules && Array.isArray(sdk.modules.equipped)) ? sdk.modules.equipped.filter((m) => m.role === 'primary' && m.infoIndex !== null) : [];
-    const relicsObj = sdk.relics || {};
-    const relicsCount = Number(relicsObj.unlockedCount) || (Array.isArray(relicsObj.relics) ? relicsObj.relics.filter((r) => r.unlocked).length : 0);
-    const profileRelics = Array.isArray(relicsObj.relics) ? relicsObj.relics.filter((r) => r.onProfile) : [];
-    const themesList = Array.isArray(sdk.themes) ? sdk.themes : [];
+window.TOWER_PAGES.slot10 = function renderLabPriorityPage({ fullData, raw, svgs }) {
+    const sdk = fullData?.sdk || {};
+    const r = fullData?.fullRawPlayerData || raw || {};
+    const labsList = Array.isArray(sdk.labs?.researches) ? sdk.labs.researches : [];
+    const uws = Array.isArray(sdk.ultimateWeapons?.slots) ? sdk.ultimateWeapons.slots : [];
+    const unlockedUwSet = new Set(uws.filter((u) => u && u.unlocked).map((u) => String(u.chartKey || u.name || '').toLowerCase()));
 
-    const ign = raw.UserName || 'Defender';
-    const pid = raw.PlayerID || 'Unknown';
-    const playHrs = Math.round((Number(raw.PlayTime) || 0) / 3600);
-    const startRaw = lt.gameStarted || raw.GameStartedDate || '';
-    const started = startRaw ? new Date(startRaw).toLocaleDateString('nl-NL') : 'Unknown';
+    if (!window.__LP_FOCUS) window.__LP_FOCUS = 'balanced';
+    if (!window.__LP_CELL_MULT) window.__LP_CELL_MULT = 2;
+    if (window.__LP_QUERY === undefined) window.__LP_QUERY = '';
 
-    const maxWavesArr = Array.isArray(raw.HighestWaveThisTier) ? raw.HighestWaveThisTier : [];
-    let highestTier = 0;
-    let highestWaveOverall = 0;
-    const tierBadges = [];
-    for (let t = 1; t <= 18; t++) {
-        const w = Number(maxWavesArr[t]) || 0;
-        if (w > 0) {
-            highestTier = t;
-            if (w > highestWaveOverall) highestWaveOverall = w;
+    window.setLabPrioFocus = (focus) => {
+        window.__LP_FOCUS = focus || 'balanced';
+        if (typeof renderActivePage === 'function' && Number(ACTIVE_SLOT) === 10) renderActivePage(10);
+    };
+    window.setLabPrioCellMult = (mult) => {
+        window.__LP_CELL_MULT = Number(mult) || 1;
+        if (typeof renderActivePage === 'function' && Number(ACTIVE_SLOT) === 10) renderActivePage(10);
+    };
+    window.setLabPrioQuery = (q) => {
+        window.__LP_QUERY = String(q || '');
+        if (typeof renderActivePage === 'function' && Number(ACTIVE_SLOT) === 10) renderActivePage(10);
+    };
+
+    const getLab = (re) => labsList.find((l) => l && re.test(`${l.slug || ''} ${l.displayName || ''}`)) || null;
+    const labSpeedLv = Number(getLab(/^lab_speed$|lab speed/i)?.level) || 0;
+    const labDiscLv = Number(getLab(/^lab_coin_discount$|lab coin discount/i)?.level) || 0;
+
+    let relicLabSpeedPct = 0;
+    const relicsArr = Array.isArray(sdk.relics?.relics) ? sdk.relics.relics : [];
+    for (const rel of relicsArr) {
+        if (rel && rel.unlocked && /lab\s*speed/i.test(String(rel.description || ''))) {
+            const m = String(rel.description).match(/([\d.]+)%/);
+            if (m) relicLabSpeedPct += parseFloat(m) || 0;
         }
-        tierBadges.push({ tier: t, wave: w });
     }
 
-    const tierGridHtml = tierBadges.map((tb) => {
-        const unlocked = tb.wave > 0;
-        const border = unlocked ? 'rgba(56,189,248,0.45)' : 'rgba(51,65,85,0.35)';
-        const bg = unlocked ? 'rgba(14,30,52,0.88)' : 'rgba(11,17,32,0.55)';
-        const tCol = unlocked ? '#38bdf8' : '#475569';
-        const wCol = unlocked ? '#ffffff' : '#475569';
-        return '<div style="background:' + bg + ';border:1px solid ' + border + ';border-radius:8px;padding:6px 8px;text-align:center;">' +
-            '<div style="color:' + tCol + ';font-size:0.65rem;font-weight:900;letter-spacing:0.5px;">TIER ' + tb.tier + '</div>' +
-            '<div style="color:' + wCol + ';font-size:0.86rem;font-weight:900;font-family:Consolas,monospace;margin-top:2px;">' + (unlocked ? tb.wave.toLocaleString('en-US') : '—') + '</div>' +
-        '</div>';
+    const cellMult = Number(window.__LP_CELL_MULT) || 1;
+    const totalSpeedMult = (1 + labSpeedLv * 0.02) * (1 + relicLabSpeedPct / 100) * cellMult;
+    const coinCostMult = Math.max(0.1, 1 - labDiscLv * 0.003);
+
+    const parseDurSec = (str) => {
+        if (!str) return 0;
+        const parts = String(str).split(':').map((x) => Number(x) || 0);
+        if (parts.length === 4) return parts[0] * 86400 + parts[1] * 3600 + parts[2] * 60 + parts[3];
+        if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+        return 0;
+    };
+
+    const fmtRealTime = (rawSec) => {
+        const sec = Math.max(1, Math.round(rawSec / Math.max(0.1, totalSpeedMult)));
+        const d = Math.floor(sec / 86400);
+        const h = Math.floor((sec % 86400) / 3600);
+        const m = Math.floor((sec % 3600) / 60);
+        if (d > 0) return `${d}d ${h}h`;
+        if (h > 0) return `${h}h ${m}m`;
+        return `${Math.max(1, m)}m`;
+    };
+    const PRIORITY_RULES = [
+        { re: /^lab_speed$|lab speed/i, tag: 'CORE', uw: null, scores: { balanced: 100, econ: 96, health: 96, damage: 96 }, why: 'Permanent speed multiplier for every future research.' },
+        { re: /game_speed|game speed/i, tag: 'CORE', uw: null, scores: { balanced: 99, econ: 99, health: 95, damage: 95 }, why: 'Directly increases real-time Coins, Cells, and waves per hour.' },
+        { re: /extra_black_hole|extra black hole/i, tag: 'ECON', uw: 'black_hole', scores: { balanced: 98, econ: 100, health: 72, damage: 70 }, why: 'Doubles Black Hole coverage for massive Coin & crowd-control gains.' },
+        { re: /black_hole_coin|black hole coin/i, tag: 'ECON', uw: 'black_hole', scores: { balanced: 95, econ: 99, health: 60, damage: 60 }, why: 'Multiplicative Coin bonus on all enemies killed inside Black Hole.' },
+        { re: /death_wave_cells|death wave cells/i, tag: 'ECON', uw: 'death_wave', scores: { balanced: 96, econ: 98, health: 78, damage: 74 }, why: 'Boosts Elite Cells earned per run to sustain 3x–4x Lab Speed-Ups.' },
+        { re: /death_wave_coin|death wave coin/i, tag: 'ECON', uw: 'death_wave', scores: { balanced: 92, econ: 96, health: 65, damage: 60 }, why: 'Multiplies Coins dropped by enemies tagged by Death Wave.' },
+        { re: /golden_tower_duration|golden tower duration/i, tag: 'ECON', uw: 'golden_tower', scores: { balanced: 94, econ: 97, health: 58, damage: 58 }, why: 'Extends Golden Tower uptime without spending Power Stones.' },
+        { re: /golden_tower_bonus|golden tower bonus/i, tag: 'ECON', uw: 'golden_tower', scores: { balanced: 91, econ: 95, health: 55, damage: 55 }, why: 'Directly scales your highest Coin & Cash multiplier.' },
+        { re: /spotlight_coin|spotlight coin/i, tag: 'ECON', uw: 'spotlight', scores: { balanced: 89, econ: 94, health: 55, damage: 62 }, why: 'Stacks multiplicatively with Golden Tower & Black Hole inside Spotlight.' },
+        { re: /coins_kill_bonus|coins \/ kill bonus/i, tag: 'ECON', uw: null, scores: { balanced: 90, econ: 94, health: 55, damage: 55 }, why: 'Foundational base Coin multiplier that scales all other Coin bonuses.' },
+        { re: /standard_perk_bonus|standard perk bonus/i, tag: 'PERKS', uw: null, scores: { balanced: 95, econ: 93, health: 94, damage: 90 }, why: 'Amplifies every Standard Perk (Coins, Health, Damage, Defense %, Game Speed).' },
+        { re: /trade_off_perk|improve trade-off perks/i, tag: 'PERKS', uw: null, scores: { balanced: 92, econ: 92, health: 89, damage: 86 }, why: 'Strengthens Coin Trade-Off and Enemy Damage Trade-Off perks.' },
+        { re: /daily_mission_shards|daily mission shards/i, tag: 'MODULES', uw: null, scores: { balanced: 91, econ: 90, health: 84, damage: 85 }, why: 'Increases daily Module Shard income for higher main module multipliers.' },
+        { re: /reroll_shards|reroll shards/i, tag: 'MODULES', uw: null, scores: { balanced: 90, econ: 89, health: 83, damage: 84 }, why: 'Essential for rolling Ancestral/Mythic substats on Core & Cannon modules.' },
+        { re: /rare_drop_chance|rare drop chance/i, tag: 'MODULES', uw: null, scores: { balanced: 88, econ: 87, health: 80, damage: 82 }, why: 'Boosts fodder module drops needed to merge modules to Ancestral.' },
+        { re: /death_wave_health|death wave health/i, tag: 'HEALTH', uw: 'death_wave', scores: { balanced: 93, econ: 75, health: 99, damage: 60 }, why: 'Massively multiplies Tower Max Health during farming and tournament runs.' },
+        { re: /defense_percent|defense %/i, tag: 'HEALTH', uw: null, scores: { balanced: 89, econ: 72, health: 98, damage: 45 }, why: 'Pushes Defense % closer to the 98% cap for huge effective HP gains.' },
+        { re: /wall_fortification|wall fortification/i, tag: 'HEALTH', uw: null, scores: { balanced: 88, econ: 74, health: 97, damage: 45 }, why: 'Lets Wall Health overheal far past its base cap for deep eHP waves.' },
+        { re: /wall_regen|wall regen/i, tag: 'HEALTH', uw: null, scores: { balanced: 87, econ: 72, health: 96, damage: 45 }, why: 'Allows your Wall to sustain constant Elite & Boss hits.' },
+        { re: /wall_thorns|wall thorns/i, tag: 'HEALTH', uw: null, scores: { balanced: 86, econ: 72, health: 95, damage: 52 }, why: 'Kills enemies stacked against your Wall quickly so waves keep moving.' },
+        { re: /health_regen|health regen/i, tag: 'HEALTH', uw: null, scores: { balanced: 84, econ: 70, health: 93, damage: 40 }, why: 'Directly feeds Wall Regen and Wormhole Redirector sustain.' },
+        { re: /^health$/i, tag: 'HEALTH', uw: null, scores: { balanced: 83, econ: 68, health: 92, damage: 40 }, why: 'Scales both Tower Max Health and Wall Health simultaneously.' },
+        { re: /black_hole_damage|black hole damage/i, tag: 'HEALTH', uw: 'black_hole', scores: { balanced: 85, econ: 76, health: 91, damage: 76 }, why: 'Shreds Protectors and high-HP enemies trapped inside Black Hole.' },
+        { re: /attack_speed|attack speed/i, tag: 'DAMAGE', uw: null, scores: { balanced: 94, econ: 78, health: 88, damage: 99 }, why: 'Increases knockback crowd-control, Chain Lightning procs, and DPS.' },
+        { re: /chain_lightning_shock|shock_chance|shock_multiplier/i, tag: 'DAMAGE', uw: 'chain_lightning', scores: { balanced: 88, econ: 65, health: 62, damage: 98 }, why: 'Applies stacking Shock multipliers to Bosses and Elites.' },
+        { re: /critical_factor|critical factor/i, tag: 'DAMAGE', uw: null, scores: { balanced: 84, econ: 60, health: 45, damage: 96 }, why: 'Directly scales Ultimate Weapon damage as well as bullet crits.' },
+        { re: /^damage$/i, tag: 'DAMAGE', uw: null, scores: { balanced: 83, econ: 60, health: 45, damage: 95 }, why: 'Core base damage multiplier for bullets and Ultimate Weapons.' },
+        { re: /super_crit|super crit/i, tag: 'DAMAGE', uw: null, scores: { balanced: 80, econ: 58, health: 42, damage: 93 }, why: 'Boosts average crit multiplier for end-game Glass Cannon scaling.' },
+        { re: /chrono_field_duration|chrono field duration/i, tag: 'DAMAGE', uw: 'chrono_field', scores: { balanced: 85, econ: 68, health: 84, damage: 94 }, why: 'Required for permanent 100% Chrono Field uptime in Legends/Champion.' },
+        { re: /chrono_field_reduction|chrono field reduction/i, tag: 'DAMAGE', uw: 'chrono_field', scores: { balanced: 82, econ: 65, health: 82, damage: 91 }, why: 'Slows fast enemies and Bosses to give Damage UWs extra kill time.' }
+    ];
+    const focusKey = window.__LP_FOCUS || 'balanced';
+    const queryStr = String(window.__LP_QUERY || '').trim().toLowerCase();
+
+    const candidates = [];
+    for (const lab of labsList) {
+        if (!lab || !lab.inCatalog || lab.isMaxed) continue;
+        const maxLv = Number(lab.maxLevel) || 0;
+        const curLv = Math.max(0, Number(lab.level) || 0);
+        if (maxLv <= 0 || curLv >= maxLv) continue;
+
+        const label = String(lab.displayName || lab.slug || '');
+        const slugStr = String(lab.slug || '');
+        const rule = PRIORITY_RULES.find((pr) => pr.re.test(slugStr) || pr.re.test(label));
+        if (!rule) continue;
+        if (rule.uw && !unlockedUwSet.has(rule.uw)) continue;
+
+        const progressPct = (curLv / maxLv) * 100;
+        const baseScore = Number(rule.scores[focusKey] ?? rule.scores.balanced) || 50;
+        const urgencyBonus = curLv === 0 ? 4 : (progressPct < 35 ? 2 : 0);
+        const finalScore = baseScore + urgencyBonus;
+
+        const tier = finalScore >= 95 ? 'S-TIER' : (finalScore >= 88 ? 'A-TIER' : 'B-TIER');
+        const adjCost = Math.round((Number(lab.nextCost) || 0) * coinCostMult);
+        const rawSec = parseDurSec(lab.nextDuration);
+        const realTimeStr = rawSec > 0 ? fmtRealTime(rawSec) : '—';
+        const costStr = adjCost > 0 && typeof fmtVal === 'function' ? fmtVal(adjCost) : (adjCost > 0 ? adjCost.toLocaleString() : '—');
+
+        candidates.push({
+            slug: slugStr,
+            name: label,
+            tag: rule.tag,
+            why: rule.why,
+            curLv,
+            maxLv,
+            progressPct,
+            score: finalScore,
+            tier,
+            costStr,
+            realTimeStr
+        });
+    }
+
+    candidates.sort((a, b) => b.score - a.score || a.progressPct - b.progressPct);
+
+    const top5Slots = candidates.slice(0, 5);
+    const filteredList = candidates.filter((c) => !queryStr || `${c.name} ${c.tag} ${c.why}`.toLowerCase().includes(queryStr));
+
+    const TAG_COLORS = {
+        CORE: '#38bdf8',
+        ECON: '#facc15',
+        HEALTH: '#4ade80',
+        DAMAGE: '#f87171',
+        PERKS: '#c084fc',
+        MODULES: '#fb923c'
+    };
+
+    const top5Html = top5Slots.map((item, idx) => {
+        const col = TAG_COLORS[item.tag] || '#38bdf8';
+        return `<div style="background:linear-gradient(165deg,#0f172a,#090f1d);border:1.5px solid rgba(56,189,248,0.38);border-top:3px solid ${col};border-radius:12px;padding:11px 13px;display:flex;flex-direction:column;justify-content:space-between;gap:7px;text-align:left;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                <span style="color:#94a3b8;font-family:Consolas,monospace;font-size:0.66rem;font-weight:900;">SLOT ${idx + 1}</span>
+                <span style="background:rgba(15,23,42,0.9);border:1px solid ${col};color:${col};font-family:Consolas,monospace;font-size:0.62rem;font-weight:900;padding:1px 7px;border-radius:999px;">${item.tag}</span>
+            </div>
+            <div style="color:#ffffff;font-size:0.88rem;font-weight:900;line-height:1.2;">${item.name}</div>
+            <div style="display:flex;justify-content:space-between;align-items:center;font-family:Consolas,monospace;font-size:0.74rem;font-weight:800;color:#cbd5e1;padding-top:4px;border-top:1px solid rgba(148,163,184,0.14);">
+                <span>Lv. <strong style="color:#38bdf8;">${item.curLv}</strong>/${item.maxLv}</span>
+                <span style="color:#4ade80;">${item.realTimeStr}</span>
+            </div>
+        </div>`;
+    }).join('');
+    const rowsHtml = filteredList.length === 0
+        ? `<div style="color:#64748b;font-size:0.85rem;font-weight:800;padding:18px;text-align:center;">No matching non-maxed priority labs found.</div>`
+        : filteredList.map((item, idx) => {
+            const col = TAG_COLORS[item.tag] || '#38bdf8';
+            const tierColor = item.tier === 'S-TIER' ? '#facc15' : (item.tier === 'A-TIER' ? '#38bdf8' : '#94a3b8');
+            return `<div style="background:linear-gradient(90deg,#0f172a 0%,#0b1222 100%);border:1px solid rgba(56,189,248,0.28);border-left:3.5px solid ${col};border-radius:11px;padding:10px 14px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;text-align:left;">
+                <div style="display:flex;align-items:center;gap:11px;min-width:240px;flex:1;">
+                    <span style="color:#64748b;font-family:Consolas,monospace;font-size:0.78rem;font-weight:900;min-width:26px;">#${idx + 1}</span>
+                    <span style="background:rgba(15,23,42,0.95);border:1px solid ${tierColor};color:${tierColor};font-family:Consolas,monospace;font-size:0.64rem;font-weight:900;padding:2px 8px;border-radius:6px;min-width:58px;text-align:center;">${item.tier}</span>
+                    <span style="background:rgba(15,23,42,0.95);border:1px solid ${col};color:${col};font-family:Consolas,monospace;font-size:0.64rem;font-weight:900;padding:2px 8px;border-radius:6px;min-width:66px;text-align:center;">${item.tag}</span>
+                    <div style="min-width:0;">
+                        <div style="color:#ffffff;font-size:0.9rem;font-weight:900;">${item.name}</div>
+                        <div style="color:#94a3b8;font-size:0.74rem;font-weight:700;margin-top:1px;">${item.why}</div>
+                    </div>
+                </div>
+                <div style="display:flex;align-items:center;gap:14px;font-family:Consolas,monospace;font-size:0.78rem;font-weight:900;flex-shrink:0;">
+                    <div style="text-align:right;">
+                        <div style="color:#cbd5e1;">Lv. <span style="color:#38bdf8;">${item.curLv}</span> / ${item.maxLv}</div>
+                        <div style="width:84px;height:5px;background:#070b16;border-radius:999px;overflow:hidden;margin-top:3px;"><div style="width:${item.progressPct.toFixed(1)}%;height:100%;background:${col};"></div></div>
+                    </div>
+                    <div style="background:#080d1a;border:1px solid rgba(148,163,184,0.22);border-radius:8px;padding:5px 10px;text-align:right;min-width:92px;">
+                        <div style="color:#94a3b8;font-size:0.62rem;">NEXT COST</div>
+                        <div style="color:#facc15;">${item.costStr}</div>
+                    </div>
+                    <div style="background:#080d1a;border:1px solid rgba(148,163,184,0.22);border-radius:8px;padding:5px 10px;text-align:right;min-width:86px;">
+                        <div style="color:#94a3b8;font-size:0.62rem;">REAL TIME</div>
+                        <div style="color:#4ade80;">${item.realTimeStr}</div>
+                    </div>
+                </div>
+            </div>`;
+        }).join('');
+
+    const focusButtonsHtml = [
+        { id: 'balanced', label: 'Balanced' },
+        { id: 'econ', label: 'Econ' },
+        { id: 'health', label: 'Health' },
+        { id: 'damage', label: 'Damage' }
+    ].map(({ id, label }) => {
+        const active = focusKey === id;
+        return `<button type="button" onclick="window.setLabPrioFocus('${id}')" style="background:${active ? 'rgba(56,189,248,0.22)' : '#0f172a'};border:1.5px solid ${active ? '#38bdf8' : 'rgba(148,163,184,0.25)'};color:${active ? '#ffffff' : '#94a3b8'};border-radius:9px;padding:7px 14px;font-size:0.78rem;font-weight:900;cursor:pointer;">${label}</button>`;
     }).join('');
 
-    function statRow(label, val, accent) {
-        return '<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 10px;background:rgba(8,13,26,0.75);border:1px solid rgba(148,163,184,0.12);border-radius:7px;font-size:0.8rem;">' +
-            '<span style="color:#94a3b8;font-weight:700;">' + label + '</span>' +
-            '<span style="color:' + (accent || '#f8fafc') + ';font-weight:900;font-family:Consolas,monospace;">' + val + '</span>' +
-        '</div>';
-    }
+    const cellButtonsHtml = [1, 1.5, 2, 3, 4, 5].map((m) => {
+        const active = cellMult === m;
+        return `<button type="button" onclick="window.setLabPrioCellMult(${m})" style="background:${active ? 'rgba(74,222,128,0.2)' : '#0f172a'};border:1.5px solid ${active ? '#4ade80' : 'rgba(148,163,184,0.25)'};color:${active ? '#ffffff' : '#94a3b8'};border-radius:8px;padding:5px 10px;font-family:Consolas,monospace;font-size:0.74rem;font-weight:900;cursor:pointer;">${m}x</button>`;
+    }).join('');
 
-    const battleStatsHtml = [
-        statRow('Game Started', started, '#7dd3fc'),
-        statRow('Total Play Time', playHrs.toLocaleString('en-US') + ' hrs', '#38bdf8'),
-        statRow('Highest Tier Unlocked', highestTier > 0 ? 'Tier ' + highestTier : '—', '#facc15'),
-        statRow('Waves Completed', (Number(raw.TotalWavesCompleted) || 0).toLocaleString('en-US'), '#ffffff'),
-        statRow('Waves Skipped', lt.wavesSkipped || fmt(Number(raw.TotalWavesSkipped) || 0), '#cbd5e1'),
-        statRow('Enemies Destroyed', lt.enemiesDestroyed || fmt(Number(raw.TotalEnemiesDestroyed) || 0), '#f87171'),
-        statRow('Bosses Destroyed', fmt(Number(raw.TotalEnemiesDestroyedBoss) || 0), '#fca5a5'),
-        statRow('Orb Kills', lt.orbKills || fmt(Number(raw.TotalOrbKills) || 0), '#c084fc'),
-        statRow('Death Ray Kills', lt.deathRayKills || fmt(Number(raw.TotalDeathRayKills) || 0), '#f472b6'),
-        statRow('Damage Dealt', lt.damageDealt || '—', '#fb923c'),
-        statRow('Thorn Damage', lt.thornDamage || '—', '#fdba74')
-    ].join('');
-    const econStatsHtml = [
-        statRow('Coins Earned (LTC)', lt.coinsEarned || fmt(Number(raw.TotalCoinsEarned) || 0), '#facc15'),
-        statRow('Recent Coins / Hour', lt.recentCoinsPerHour || '—', '#fde047'),
-        statRow('Cash Earned', lt.cashEarned || fmt(Number(raw.TotalCashEarned) || 0), '#ffffff'),
-        statRow('Interest Earned', lt.interestEarned || fmt(Number(raw.TotalInterestEarned) || 0), '#86efac'),
-        statRow('Gems Earned', fmt(Number(raw.TotalGemsEarned) || 0), '#f472b6'),
-        statRow('Stones Earned', lt.stonesEarned || fmt(Number(raw.TotalStonesEarned) || 0), '#4ade80'),
-        statRow('Cells Earned', lt.cellsEarned || '—', '#fde047'),
-        statRow('Workshop Upgrades', lt.workshopUpgrades || (Number(wsMeta.totalUpgradesBought) || 0).toLocaleString('en-US'), '#38bdf8'),
-        statRow('Workshop Coins Spent', fmt(Number(wsMeta.totalCoinsSpentWorkshop) || 0), '#cbd5e1'),
-        statRow('Enhancement Coins Spent', fmt(Number(wsMeta.totalCoinsSpentEnhancements) || 0), '#cbd5e1'),
-        statRow('Lab Coins Spent', fmt(Number(labInfo.totalCoinsSpentOnResearch) || 0), '#cbd5e1')
-    ].join('');
-
-    const unlockedUWs = uwSlots.filter((u) => u.unlocked);
-    const uwChipsHtml = unlockedUWs.length > 0
-        ? unlockedUWs.map((u) => '<span style="background:rgba(163,230,53,0.14);border:1px solid rgba(163,230,53,0.45);color:#bef264;padding:3px 9px;border-radius:999px;font-size:0.72rem;font-weight:800;">' + u.name + '</span>').join('')
-        : '<span style="color:#64748b;font-size:0.76rem;">None unlocked</span>';
-
-    const modChipsHtml = modEq.length > 0
-        ? modEq.map((m) => '<span style="background:rgba(56,189,248,0.14);border:1px solid rgba(56,189,248,0.45);color:#7dd3fc;padding:3px 9px;border-radius:999px;font-size:0.72rem;font-weight:800;">' + (m.mappedName || m.category) + ' (Lv.' + (m.level || 1) + ')</span>').join('')
-        : '<span style="color:#64748b;font-size:0.76rem;">No modules equipped</span>';
-
-    const progressStatsHtml = [
-        statRow('Ultimate Weapons', unlockedUWs.length + ' / ' + (uwSlots.length || 9), '#a3e635'),
-        statRow('Researched Labs', (labInfo.researchedCount || 0) + ' (' + (labInfo.maxedCount || 0) + ' Maxed)', '#38bdf8'),
-        statRow('Lab Slots Unlocked', (Number(labInfo.labsUnlocked) || 0) + ' / 5', '#7dd3fc'),
-        statRow('Cards Unlocked', ((cardInfo.cards || []).filter((c) => c.unlocked).length) + ' / ' + ((cardInfo.cards || []).length || 30), '#f472b6'),
-        statRow('Card Slots Equipped', ((cardInfo.equippedCards || []).length) + ' / ' + (Number(cardInfo.slotsUnlocked) || 0), '#f9a8d4'),
-        statRow('Relics Collected', relicsCount.toLocaleString('en-US'), '#facc15'),
-        statRow('Themes Collected', themesList.length.toLocaleString('en-US'), '#c084fc'),
-        statRow('Active Preset', (Array.isArray(wsMeta.presetNames) && wsMeta.presetNames[wsMeta.currentPreset || 0]) ? wsMeta.presetNames[wsMeta.currentPreset || 0] : 'Default', '#4ade80')
-    ].join('');
-    return '<div style="background:linear-gradient(180deg,rgba(15,23,42,0.92),rgba(7,11,22,0.95));border:1px solid rgba(56,189,248,0.35);border-top:3px solid #38bdf8;border-radius:18px;padding:clamp(16px,2.2vw,24px);box-shadow:0 22px 55px rgba(0,0,0,0.72);max-height:calc(100vh - 48px);overflow-y:auto;">' +
-        '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px;padding-bottom:14px;margin-bottom:16px;border-bottom:1px solid rgba(148,163,184,0.16);text-align:left;">' +
-            '<div style="display:flex;align-items:center;gap:12px;">' +
-                '<div style="background:radial-gradient(circle,#0f2942,#080d1a);border:1.5px solid rgba(56,189,248,0.5);border-radius:12px;padding:8px;display:flex;align-items:center;justify-content:center;">' + svgs.SVG_TOWER + '</div>' +
-                '<div>' +
-                    '<div style="color:#38bdf8;font-size:0.68rem;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;">In-Game Player Profile (SDK Synced)</div>' +
-                    '<h2 style="color:' + (isAdmin ? '#ef4444' : '#ffffff') + ';font-size:1.5rem;font-weight:900;line-height:1.15;">' + ign + '</h2>' +
-                    '<div style="color:#64748b;font-size:0.78rem;margin-top:2px;">Player ID: <span style="color:#94a3b8;font-family:Consolas,monospace;">' + pid + '</span></div>' +
-                '</div>' +
-            '</div>' +
-            '<div style="display:flex;gap:10px;flex-wrap:wrap;">' +
-                '<div style="background:#0b1222;border:1px solid rgba(250,204,21,0.4);border-radius:10px;padding:7px 14px;text-align:center;"><div style="color:#fde047;font-size:0.62rem;font-weight:800;">HIGHEST TIER</div><div style="color:#facc15;font-size:1.05rem;font-weight:900;">' + (highestTier > 0 ? 'Tier ' + highestTier : '—') + '</div></div>' +
-                '<div style="background:#0b1222;border:1px solid rgba(56,189,248,0.4);border-radius:10px;padding:7px 14px;text-align:center;"><div style="color:#7dd3fc;font-size:0.62rem;font-weight:800;">BEST WAVE</div><div style="color:#ffffff;font-size:1.05rem;font-weight:900;font-family:Consolas,monospace;">' + highestWaveOverall.toLocaleString('en-US') + '</div></div>' +
-            '</div>' +
-        '</div>' +
-        '<div style="margin-bottom:16px;">' +
-            '<div style="color:#38bdf8;font-size:0.72rem;font-weight:900;letter-spacing:1px;text-transform:uppercase;margin-bottom:8px;">Highest Wave Per Tier</div>' +
-            '<div style="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;">' + tierGridHtml + '</div>' +
-        '</div>' +
-        '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:14px;">' +
-            '<div style="background:rgba(11,18,34,0.8);border:1px solid rgba(148,163,184,0.16);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:5px;"><div style="color:#38bdf8;font-size:0.74rem;font-weight:900;letter-spacing:0.8px;text-transform:uppercase;margin-bottom:4px;">Battle &amp; Combat</div>' + battleStatsHtml + '</div>' +
-            '<div style="background:rgba(11,18,34,0.8);border:1px solid rgba(148,163,184,0.16);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:5px;"><div style="color:#facc15;font-size:0.74rem;font-weight:900;letter-spacing:0.8px;text-transform:uppercase;margin-bottom:4px;">Economy &amp; Lifetime</div>' + econStatsHtml + '</div>' +
-            '<div style="background:rgba(11,18,34,0.8);border:1px solid rgba(148,163,184,0.16);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:5px;"><div style="color:#a3e635;font-size:0.74rem;font-weight:900;letter-spacing:0.8px;text-transform:uppercase;margin-bottom:4px;">Arsenal &amp; Collection</div>' + progressStatsHtml + '</div>' +
-        '</div>' +
-        '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;">' +
-            '<div style="background:rgba(11,18,34,0.8);border:1px solid rgba(163,230,53,0.25);border-radius:12px;padding:10px 12px;"><div style="color:#bef264;font-size:0.7rem;font-weight:900;letter-spacing:0.8px;text-transform:uppercase;margin-bottom:6px;">Unlocked Ultimate Weapons</div><div style="display:flex;flex-wrap:wrap;gap:6px;">' + uwChipsHtml + '</div></div>' +
-            '<div style="background:rgba(11,18,34,0.8);border:1px solid rgba(56,189,248,0.25);border-radius:12px;padding:10px 12px;"><div style="color:#7dd3fc;font-size:0.7rem;font-weight:900;letter-spacing:0.8px;text-transform:uppercase;margin-bottom:6px;">Equipped Primary Modules</div><div style="display:flex;flex-wrap:wrap;gap:6px;">' + modChipsHtml + '</div></div>' +
-        '</div>' +
-    '</div>';
+    return `<div style="background:linear-gradient(180deg,rgba(15,23,42,0.92),rgba(11,18,34,0.94));border:1px solid rgba(56,189,248,0.35);border-top:3px solid #38bdf8;border-radius:18px;padding:clamp(18px,2.4vw,26px);box-shadow:0 22px 55px rgba(0,0,0,0.65);display:flex;flex-direction:column;gap:13px;">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;padding-bottom:12px;border-bottom:1px solid rgba(148,163,184,0.14);flex-shrink:0;text-align:left;">
+            <div style="display:flex;align-items:center;gap:12px;">
+                ${svgs?.SVG_TOWER || ''}
+                <div>
+                    <div style="color:#38bdf8;font-size:0.7rem;font-weight:800;letter-spacing:1.3px;text-transform:uppercase;">Path to Max &bull;</div>
+                    <h2 style="color:#ffffff;font-size:1.5rem;font-weight:900;margin:0;">Lab Priority</h2>
+                </div>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-family:Consolas,monospace;font-size:0.76rem;font-weight:900;">
+                <span style="background:rgba(56,189,248,0.12);border:1px solid rgba(56,189,248,0.35);color:#7dd3fc;padding:5px 10px;border-radius:8px;">Speed Mult: ${totalSpeedMult.toFixed(2)}x</span>
+                <span style="background:rgba(250,204,21,0.12);border:1px solid rgba(250,204,21,0.35);color:#fde047;padding:5px 10px;border-radius:8px;">Coin Discount: -${((1 - coinCostMult) * 100).toFixed(1)}%</span>
+            </div>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;flex-shrink:0;">
+            <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
+                <span style="color:#94a3b8;font-size:0.74rem;font-weight:900;margin-right:2px;">FOCUS:</span>
+                ${focusButtonsHtml}
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                <span style="color:#94a3b8;font-size:0.74rem;font-weight:900;margin-right:2px;">CELL BOOST:</span>
+                ${cellButtonsHtml}
+                <input type="text" value="${window.__LP_QUERY || ''}" oninput="window.setLabPrioQuery(this.value)" placeholder="Filter labs..." style="background:#080d1a;border:1.5px solid rgba(56,189,248,0.3);border-radius:8px;padding:6px 11px;color:#ffffff;font-size:0.76rem;font-weight:700;min-width:165px;outline:none;margin-left:4px;">
+            </div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px;flex-shrink:0;">
+            ${top5Html}
+        </div>
+        <div style="flex:1;min-height:0;overflow-y:auto;padding-right:6px;display:flex;flex-direction:column;gap:7px;">
+            ${rowsHtml}
+        </div>
+    </div>`;
 };
