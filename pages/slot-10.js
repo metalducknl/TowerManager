@@ -3,7 +3,10 @@ window.TOWER_PAGES = window.TOWER_PAGES || {};
 window.TOWER_PAGES.slot10 = function renderLabPriorityPage({ fullData, raw, svgs }) {
     const sdk = fullData?.sdk || {};
     const r = fullData?.fullRawPlayerData || raw || {};
-    const labsList = Array.isArray(sdk.labs?.researches) ? sdk.labs.researches : [];
+    const labsData = sdk.labs || {};
+    const labsList = (Array.isArray(labsData.researches) ? labsData.researches : []).filter((l) => l && l.displayName && String(l.displayName).trim() !== '');
+    const activeQueue = Array.isArray(labsData.activeQueue) ? labsData.activeQueue : [];
+    const activeResearchSet = new Set(activeQueue.map((q) => Number(q?.labIndex)));
     const uws = Array.isArray(sdk.ultimateWeapons?.slots) ? sdk.ultimateWeapons.slots : [];
     const unlockedUwSet = new Set(uws.filter((u) => u && u.unlocked).map((u) => String(u.chartKey || u.name || '').toLowerCase()));
 
@@ -22,6 +25,37 @@ window.TOWER_PAGES.slot10 = function renderLabPriorityPage({ fullData, raw, svgs
     window.setLabPrioQuery = (q) => {
         window.__LP_QUERY = String(q || '');
         if (typeof renderActivePage === 'function' && Number(ACTIVE_SLOT) === 10) renderActivePage(10);
+    };
+
+    const getDisplayLevels = (l) => {
+        const rawLv = Math.max(0, Number(l?.level) || 0);
+        const rawMax = Math.max(0, Number(l?.maxLevel) || 0);
+        const isMastery = String(l?.category || '') === 'Card Masteries';
+        const maxLv = (isMastery && rawMax === 10) ? 9 : rawMax;
+        const lv = maxLv > 0 ? Math.min(rawLv, maxLv) : rawLv;
+        const maxed = Boolean(l?.isMaxed) || (maxLv > 0 && lv >= maxLv);
+        return { lv, maxLv, maxed };
+    };
+
+    const wallLab = labsList.find((l) => l && (l.slug === 'wall' || /^the wall$/i.test(String(l.displayName || ''))));
+    const hasWallUnlocked = Number(wallLab?.level || 0) > 0;
+
+    const isLabUnlockedSafe = (lab) => {
+        if (lab.isUnlocked === false) return false;
+        const { lv } = getDisplayLevels(lab);
+        if (lv > 0 || activeResearchSet.has(Number(lab.index))) return true;
+        const slugStr = String(lab.slug || '');
+        if (/^wall_/.test(slugStr) && !hasWallUnlocked) return false;
+        if (/chain_lightning|shock_/.test(slugStr) && !unlockedUwSet.has('chain_lightning')) return false;
+        if (/smart_missile|missile_/.test(slugStr) && !unlockedUwSet.has('smart_missiles')) return false;
+        if (/death_wave/.test(slugStr) && !unlockedUwSet.has('death_wave')) return false;
+        if (/chrono_field/.test(slugStr) && !unlockedUwSet.has('chrono_field')) return false;
+        if (/inner_land_mine|inner_mine/.test(slugStr) && !unlockedUwSet.has('inner_land_mines')) return false;
+        if (/golden_tower/.test(slugStr) && !unlockedUwSet.has('golden_tower')) return false;
+        if (/poison_swamp|swamp_/.test(slugStr) && !unlockedUwSet.has('poison_swamp')) return false;
+        if (/black_hole/.test(slugStr) && !unlockedUwSet.has('black_hole')) return false;
+        if (/spotlight/.test(slugStr) && !unlockedUwSet.has('spotlight')) return false;
+        return true;
     };
 
     const getLab = (re) => labsList.find((l) => l && re.test(`${l.slug || ''} ${l.displayName || ''}`)) || null;
@@ -59,52 +93,50 @@ window.TOWER_PAGES.slot10 = function renderLabPriorityPage({ fullData, raw, svgs
         return `${Math.max(1, m)}m`;
     };
     const PRIORITY_RULES = [
-        { re: /^lab_speed$|lab speed/i, tag: 'CORE', uw: null, scores: { balanced: 100, econ: 96, health: 96, damage: 96 }, why: 'Permanent speed multiplier for every future research.' },
-        { re: /game_speed|game speed/i, tag: 'CORE', uw: null, scores: { balanced: 99, econ: 99, health: 95, damage: 95 }, why: 'Directly increases real-time Coins, Cells, and waves per hour.' },
-        { re: /extra_black_hole|extra black hole/i, tag: 'ECON', uw: 'black_hole', scores: { balanced: 98, econ: 100, health: 72, damage: 70 }, why: 'Doubles Black Hole coverage for massive Coin & crowd-control gains.' },
-        { re: /black_hole_coin|black hole coin/i, tag: 'ECON', uw: 'black_hole', scores: { balanced: 95, econ: 99, health: 60, damage: 60 }, why: 'Multiplicative Coin bonus on all enemies killed inside Black Hole.' },
-        { re: /death_wave_cells|death wave cells/i, tag: 'ECON', uw: 'death_wave', scores: { balanced: 96, econ: 98, health: 78, damage: 74 }, why: 'Boosts Elite Cells earned per run to sustain 3x–4x Lab Speed-Ups.' },
-        { re: /death_wave_coin|death wave coin/i, tag: 'ECON', uw: 'death_wave', scores: { balanced: 92, econ: 96, health: 65, damage: 60 }, why: 'Multiplies Coins dropped by enemies tagged by Death Wave.' },
-        { re: /golden_tower_duration|golden tower duration/i, tag: 'ECON', uw: 'golden_tower', scores: { balanced: 94, econ: 97, health: 58, damage: 58 }, why: 'Extends Golden Tower uptime without spending Power Stones.' },
-        { re: /golden_tower_bonus|golden tower bonus/i, tag: 'ECON', uw: 'golden_tower', scores: { balanced: 91, econ: 95, health: 55, damage: 55 }, why: 'Directly scales your highest Coin & Cash multiplier.' },
-        { re: /spotlight_coin|spotlight coin/i, tag: 'ECON', uw: 'spotlight', scores: { balanced: 89, econ: 94, health: 55, damage: 62 }, why: 'Stacks multiplicatively with Golden Tower & Black Hole inside Spotlight.' },
-        { re: /coins_kill_bonus|coins \/ kill bonus/i, tag: 'ECON', uw: null, scores: { balanced: 90, econ: 94, health: 55, damage: 55 }, why: 'Foundational base Coin multiplier that scales all other Coin bonuses.' },
-        { re: /standard_perk_bonus|standard perk bonus/i, tag: 'PERKS', uw: null, scores: { balanced: 95, econ: 93, health: 94, damage: 90 }, why: 'Amplifies every Standard Perk (Coins, Health, Damage, Defense %, Game Speed).' },
-        { re: /trade_off_perk|improve trade-off perks/i, tag: 'PERKS', uw: null, scores: { balanced: 92, econ: 92, health: 89, damage: 86 }, why: 'Strengthens Coin Trade-Off and Enemy Damage Trade-Off perks.' },
-        { re: /daily_mission_shards|daily mission shards/i, tag: 'MODULES', uw: null, scores: { balanced: 91, econ: 90, health: 84, damage: 85 }, why: 'Increases daily Module Shard income for higher main module multipliers.' },
-        { re: /reroll_shards|reroll shards/i, tag: 'MODULES', uw: null, scores: { balanced: 90, econ: 89, health: 83, damage: 84 }, why: 'Essential for rolling Ancestral/Mythic substats on Core & Cannon modules.' },
-        { re: /rare_drop_chance|rare drop chance/i, tag: 'MODULES', uw: null, scores: { balanced: 88, econ: 87, health: 80, damage: 82 }, why: 'Boosts fodder module drops needed to merge modules to Ancestral.' },
-        { re: /death_wave_health|death wave health/i, tag: 'HEALTH', uw: 'death_wave', scores: { balanced: 93, econ: 75, health: 99, damage: 60 }, why: 'Massively multiplies Tower Max Health during farming and tournament runs.' },
-        { re: /defense_percent|defense %/i, tag: 'HEALTH', uw: null, scores: { balanced: 89, econ: 72, health: 98, damage: 45 }, why: 'Pushes Defense % closer to the 98% cap for huge effective HP gains.' },
-        { re: /wall_fortification|wall fortification/i, tag: 'HEALTH', uw: null, scores: { balanced: 88, econ: 74, health: 97, damage: 45 }, why: 'Lets Wall Health overheal far past its base cap for deep eHP waves.' },
-        { re: /wall_regen|wall regen/i, tag: 'HEALTH', uw: null, scores: { balanced: 87, econ: 72, health: 96, damage: 45 }, why: 'Allows your Wall to sustain constant Elite & Boss hits.' },
-        { re: /wall_thorns|wall thorns/i, tag: 'HEALTH', uw: null, scores: { balanced: 86, econ: 72, health: 95, damage: 52 }, why: 'Kills enemies stacked against your Wall quickly so waves keep moving.' },
-        { re: /health_regen|health regen/i, tag: 'HEALTH', uw: null, scores: { balanced: 84, econ: 70, health: 93, damage: 40 }, why: 'Directly feeds Wall Regen and Wormhole Redirector sustain.' },
-        { re: /^health$/i, tag: 'HEALTH', uw: null, scores: { balanced: 83, econ: 68, health: 92, damage: 40 }, why: 'Scales both Tower Max Health and Wall Health simultaneously.' },
-        { re: /black_hole_damage|black hole damage/i, tag: 'HEALTH', uw: 'black_hole', scores: { balanced: 85, econ: 76, health: 91, damage: 76 }, why: 'Shreds Protectors and high-HP enemies trapped inside Black Hole.' },
-        { re: /attack_speed|attack speed/i, tag: 'DAMAGE', uw: null, scores: { balanced: 94, econ: 78, health: 88, damage: 99 }, why: 'Increases knockback crowd-control, Chain Lightning procs, and DPS.' },
-        { re: /chain_lightning_shock|shock_chance|shock_multiplier/i, tag: 'DAMAGE', uw: 'chain_lightning', scores: { balanced: 88, econ: 65, health: 62, damage: 98 }, why: 'Applies stacking Shock multipliers to Bosses and Elites.' },
-        { re: /critical_factor|critical factor/i, tag: 'DAMAGE', uw: null, scores: { balanced: 84, econ: 60, health: 45, damage: 96 }, why: 'Directly scales Ultimate Weapon damage as well as bullet crits.' },
-        { re: /^damage$/i, tag: 'DAMAGE', uw: null, scores: { balanced: 83, econ: 60, health: 45, damage: 95 }, why: 'Core base damage multiplier for bullets and Ultimate Weapons.' },
-        { re: /super_crit|super crit/i, tag: 'DAMAGE', uw: null, scores: { balanced: 80, econ: 58, health: 42, damage: 93 }, why: 'Boosts average crit multiplier for end-game Glass Cannon scaling.' },
-        { re: /chrono_field_duration|chrono field duration/i, tag: 'DAMAGE', uw: 'chrono_field', scores: { balanced: 85, econ: 68, health: 84, damage: 94 }, why: 'Required for permanent 100% Chrono Field uptime in Legends/Champion.' },
-        { re: /chrono_field_reduction|chrono field reduction/i, tag: 'DAMAGE', uw: 'chrono_field', scores: { balanced: 82, econ: 65, health: 82, damage: 91 }, why: 'Slows fast enemies and Bosses to give Damage UWs extra kill time.' }
+        { re: /^lab_speed$|lab speed/i, tag: 'CORE', scores: { balanced: 100, econ: 96, health: 96, damage: 96 }, why: 'Permanent speed multiplier for every future research.' },
+        { re: /game_speed|game speed/i, tag: 'CORE', scores: { balanced: 99, econ: 99, health: 95, damage: 95 }, why: 'Directly increases real-time Coins, Cells, and waves per hour.' },
+        { re: /extra_black_hole|extra black hole/i, tag: 'ECON', scores: { balanced: 98, econ: 100, health: 72, damage: 70 }, why: 'Doubles Black Hole coverage for massive Coin & crowd-control gains.' },
+        { re: /black_hole_coin|black hole coin/i, tag: 'ECON', scores: { balanced: 95, econ: 99, health: 60, damage: 60 }, why: 'Multiplicative Coin bonus on all enemies killed inside Black Hole.' },
+        { re: /death_wave_cells|death wave cells/i, tag: 'ECON', scores: { balanced: 96, econ: 98, health: 78, damage: 74 }, why: 'Boosts Elite Cells earned per run to sustain 3x–4x Lab Speed-Ups.' },
+        { re: /death_wave_coin|death wave coin/i, tag: 'ECON', scores: { balanced: 92, econ: 96, health: 65, damage: 60 }, why: 'Multiplies Coins dropped by enemies tagged by Death Wave.' },
+        { re: /golden_tower_duration|golden tower duration/i, tag: 'ECON', scores: { balanced: 94, econ: 97, health: 58, damage: 58 }, why: 'Extends Golden Tower uptime without spending Power Stones.' },
+        { re: /golden_tower_bonus|golden tower bonus/i, tag: 'ECON', scores: { balanced: 91, econ: 95, health: 55, damage: 55 }, why: 'Directly scales your highest Coin & Cash multiplier.' },
+        { re: /spotlight_coin|spotlight coin/i, tag: 'ECON', scores: { balanced: 89, econ: 94, health: 55, damage: 62 }, why: 'Stacks multiplicatively with Golden Tower & Black Hole inside Spotlight.' },
+        { re: /coins_kill_bonus|coins \/ kill bonus/i, tag: 'ECON', scores: { balanced: 90, econ: 94, health: 55, damage: 55 }, why: 'Foundational base Coin multiplier that scales all other Coin bonuses.' },
+        { re: /standard_perk_bonus|standard perk bonus/i, tag: 'PERKS', scores: { balanced: 95, econ: 93, health: 94, damage: 90 }, why: 'Amplifies every Standard Perk (Coins, Health, Damage, Defense %, Game Speed).' },
+        { re: /trade_off_perk|improve trade-off perks/i, tag: 'PERKS', scores: { balanced: 92, econ: 92, health: 89, damage: 86 }, why: 'Strengthens Coin Trade-Off and Enemy Damage Trade-Off perks.' },
+        { re: /daily_mission_shards|daily mission shards/i, tag: 'MODULES', scores: { balanced: 91, econ: 90, health: 84, damage: 85 }, why: 'Increases daily Module Shard income for higher main module multipliers.' },
+        { re: /reroll_shards|reroll shards/i, tag: 'MODULES', scores: { balanced: 90, econ: 89, health: 83, damage: 84 }, why: 'Essential for rolling Ancestral/Mythic substats on Core & Cannon modules.' },
+        { re: /rare_drop_chance|rare drop chance/i, tag: 'MODULES', scores: { balanced: 88, econ: 87, health: 80, damage: 82 }, why: 'Boosts fodder module drops needed to merge modules to Ancestral.' },
+        { re: /death_wave_health|death wave health/i, tag: 'HEALTH', scores: { balanced: 93, econ: 75, health: 99, damage: 60 }, why: 'Massively multiplies Tower Max Health during farming and tournament runs.' },
+        { re: /defense_percent|defense %/i, tag: 'HEALTH', scores: { balanced: 89, econ: 72, health: 98, damage: 45 }, why: 'Pushes Defense % closer to the 98% cap for huge effective HP gains.' },
+        { re: /wall_fortification|wall fortification/i, tag: 'HEALTH', scores: { balanced: 88, econ: 74, health: 97, damage: 45 }, why: 'Lets Wall Health overheal far past its base cap for deep eHP waves.' },
+        { re: /wall_regen|wall regen/i, tag: 'HEALTH', scores: { balanced: 87, econ: 72, health: 96, damage: 45 }, why: 'Allows your Wall to sustain constant Elite & Boss hits.' },
+        { re: /wall_thorns|wall thorns/i, tag: 'HEALTH', scores: { balanced: 86, econ: 72, health: 95, damage: 52 }, why: 'Kills enemies stacked against your Wall quickly so waves keep moving.' },
+        { re: /health_regen|health regen/i, tag: 'HEALTH', scores: { balanced: 84, econ: 70, health: 93, damage: 40 }, why: 'Directly feeds Wall Regen and Wormhole Redirector sustain.' },
+        { re: /^health$/i, tag: 'HEALTH', scores: { balanced: 83, econ: 68, health: 92, damage: 40 }, why: 'Scales both Tower Max Health and Wall Health simultaneously.' },
+        { re: /black_hole_damage|black hole damage/i, tag: 'HEALTH', scores: { balanced: 85, econ: 76, health: 91, damage: 76 }, why: 'Shreds Protectors and high-HP enemies trapped inside Black Hole.' },
+        { re: /attack_speed|attack speed/i, tag: 'DAMAGE', scores: { balanced: 94, econ: 78, health: 88, damage: 99 }, why: 'Increases knockback crowd-control, Chain Lightning procs, and DPS.' },
+        { re: /chain_lightning_shock|shock_chance|shock_multiplier/i, tag: 'DAMAGE', scores: { balanced: 88, econ: 65, health: 62, damage: 98 }, why: 'Applies stacking Shock multipliers to Bosses and Elites.' },
+        { re: /critical_factor|critical factor/i, tag: 'DAMAGE', scores: { balanced: 84, econ: 60, health: 45, damage: 96 }, why: 'Directly scales Ultimate Weapon damage as well as bullet crits.' },
+        { re: /^damage$/i, tag: 'DAMAGE', scores: { balanced: 83, econ: 60, health: 45, damage: 95 }, why: 'Core base damage multiplier for bullets and Ultimate Weapons.' },
+        { re: /super_crit|super crit/i, tag: 'DAMAGE', scores: { balanced: 80, econ: 58, health: 42, damage: 93 }, why: 'Boosts average crit multiplier for end-game Glass Cannon scaling.' },
+        { re: /chrono_field_duration|chrono field duration/i, tag: 'DAMAGE', scores: { balanced: 85, econ: 68, health: 84, damage: 94 }, why: 'Required for permanent 100% Chrono Field uptime in Legends/Champion.' },
+        { re: /chrono_field_reduction|chrono field reduction/i, tag: 'DAMAGE', scores: { balanced: 82, econ: 65, health: 82, damage: 91 }, why: 'Slows fast enemies and Bosses to give Damage UWs extra kill time.' }
     ];
     const focusKey = window.__LP_FOCUS || 'balanced';
     const queryStr = String(window.__LP_QUERY || '').trim().toLowerCase();
 
     const candidates = [];
     for (const lab of labsList) {
-        if (!lab || !lab.inCatalog || lab.isMaxed) continue;
-        const maxLv = Number(lab.maxLevel) || 0;
-        const curLv = Math.max(0, Number(lab.level) || 0);
-        if (maxLv <= 0 || curLv >= maxLv) continue;
+        if (!lab || !lab.inCatalog || !isLabUnlockedSafe(lab)) continue;
+        const { lv: curLv, maxLv, maxed } = getDisplayLevels(lab);
+        if (maxed || maxLv <= 0 || curLv >= maxLv) continue;
 
         const label = String(lab.displayName || lab.slug || '');
         const slugStr = String(lab.slug || '');
         const rule = PRIORITY_RULES.find((pr) => pr.re.test(slugStr) || pr.re.test(label));
         if (!rule) continue;
-        if (rule.uw && !unlockedUwSet.has(rule.uw)) continue;
 
         const progressPct = (curLv / maxLv) * 100;
         const baseScore = Number(rule.scores[focusKey] ?? rule.scores.balanced) || 50;
@@ -116,6 +148,7 @@ window.TOWER_PAGES.slot10 = function renderLabPriorityPage({ fullData, raw, svgs
         const rawSec = parseDurSec(lab.nextDuration);
         const realTimeStr = rawSec > 0 ? fmtRealTime(rawSec) : '—';
         const costStr = adjCost > 0 && typeof fmtVal === 'function' ? fmtVal(adjCost) : (adjCost > 0 ? adjCost.toLocaleString() : '—');
+        const isResearching = activeResearchSet.has(Number(lab.index));
 
         candidates.push({
             slug: slugStr,
@@ -128,7 +161,8 @@ window.TOWER_PAGES.slot10 = function renderLabPriorityPage({ fullData, raw, svgs
             score: finalScore,
             tier,
             costStr,
-            realTimeStr
+            realTimeStr,
+            isResearching
         });
     }
 
@@ -148,9 +182,9 @@ window.TOWER_PAGES.slot10 = function renderLabPriorityPage({ fullData, raw, svgs
 
     const top5Html = top5Slots.map((item, idx) => {
         const col = TAG_COLORS[item.tag] || '#38bdf8';
-        return `<div style="background:linear-gradient(165deg,#0f172a,#090f1d);border:1.5px solid rgba(56,189,248,0.38);border-top:3px solid ${col};border-radius:12px;padding:11px 13px;display:flex;flex-direction:column;justify-content:space-between;gap:7px;text-align:left;">
+        return `<div style="background:linear-gradient(165deg,#0f172a,#090f1d);border:1.5px solid ${item.isResearching ? '#4ade80' : 'rgba(56,189,248,0.38)'};border-top:3px solid ${col};border-radius:12px;padding:11px 13px;display:flex;flex-direction:column;justify-content:space-between;gap:7px;text-align:left;">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-                <span style="color:#94a3b8;font-family:Consolas,monospace;font-size:0.66rem;font-weight:900;">SLOT ${idx + 1}</span>
+                <span style="color:#94a3b8;font-family:Consolas,monospace;font-size:0.66rem;font-weight:900;">SLOT ${idx + 1}${item.isResearching ? ' &bull; <strong style="color:#4ade80;">ACTIVE</strong>' : ''}</span>
                 <span style="background:rgba(15,23,42,0.9);border:1px solid ${col};color:${col};font-family:Consolas,monospace;font-size:0.62rem;font-weight:900;padding:1px 7px;border-radius:999px;">${item.tag}</span>
             </div>
             <div style="color:#ffffff;font-size:0.88rem;font-weight:900;line-height:1.2;">${item.name}</div>
@@ -165,13 +199,13 @@ window.TOWER_PAGES.slot10 = function renderLabPriorityPage({ fullData, raw, svgs
         : filteredList.map((item, idx) => {
             const col = TAG_COLORS[item.tag] || '#38bdf8';
             const tierColor = item.tier === 'S-TIER' ? '#facc15' : (item.tier === 'A-TIER' ? '#38bdf8' : '#94a3b8');
-            return `<div style="background:linear-gradient(90deg,#0f172a 0%,#0b1222 100%);border:1px solid rgba(56,189,248,0.28);border-left:3.5px solid ${col};border-radius:11px;padding:10px 14px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;text-align:left;">
+            return `<div style="background:linear-gradient(90deg,#0f172a 0%,#0b1222 100%);border:1px solid ${item.isResearching ? 'rgba(74,222,128,0.45)' : 'rgba(56,189,248,0.28)'};border-left:3.5px solid ${col};border-radius:11px;padding:10px 14px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;text-align:left;">
                 <div style="display:flex;align-items:center;gap:11px;min-width:240px;flex:1;">
                     <span style="color:#64748b;font-family:Consolas,monospace;font-size:0.78rem;font-weight:900;min-width:26px;">#${idx + 1}</span>
                     <span style="background:rgba(15,23,42,0.95);border:1px solid ${tierColor};color:${tierColor};font-family:Consolas,monospace;font-size:0.64rem;font-weight:900;padding:2px 8px;border-radius:6px;min-width:58px;text-align:center;">${item.tier}</span>
                     <span style="background:rgba(15,23,42,0.95);border:1px solid ${col};color:${col};font-family:Consolas,monospace;font-size:0.64rem;font-weight:900;padding:2px 8px;border-radius:6px;min-width:66px;text-align:center;">${item.tag}</span>
                     <div style="min-width:0;">
-                        <div style="color:#ffffff;font-size:0.9rem;font-weight:900;">${item.name}</div>
+                        <div style="color:#ffffff;font-size:0.9rem;font-weight:900;">${item.name}${item.isResearching ? ' <span style="background:rgba(74,222,128,0.16);border:1px solid #4ade80;color:#4ade80;font-family:Consolas,monospace;font-size:0.62rem;padding:1px 7px;border-radius:999px;margin-left:6px;">RESEARCHING</span>' : ''}</div>
                         <div style="color:#94a3b8;font-size:0.74rem;font-weight:700;margin-top:1px;">${item.why}</div>
                     </div>
                 </div>
