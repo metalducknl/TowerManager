@@ -203,45 +203,6 @@ async function decodeWithSdk(rawJsonStr) {
             }
         }
 
-        const uws = save.readUltimateWeaponsFromSaveRoot ? save.readUltimateWeaponsFromSaveRoot(parsed) : null;
-        const UW_KEYS = ['chain_lightning', 'smart_missiles', 'death_wave', 'chrono_field', 'inner_land_mines', 'golden_tower', 'poison_swamp', 'black_hole', 'spotlight', 'the_dome'];
-        if (uws && Array.isArray(uws.slots) && data.uwStoneChartData) {
-            for (const slot of uws.slots) {
-                const idx = Number(slot.slotIndex);
-                const chartKey = UW_KEYS[idx];
-                const chartWeapon = chartKey ? data.uwStoneChartData[chartKey] : null;
-                if (!chartWeapon) {
-                    if (idx === 9) {
-                        const lvls = Array.isArray(slot.baseStatLevels) ? slot.baseStatLevels : [];
-                        const domeDefs = [
-                            { name: 'Block %', maxLevel: 35 },
-                            { name: 'Amplification', maxLevel: 19 },
-                            { name: 'Cooldown', maxLevel: 25 }
-                        ];
-                        slot.name = 'The Dome';
-                        slot.chartKey = 'the_dome';
-                        slot.resolvedStats = domeDefs.map((d, sIdx) => ({
-                            name: d.name,
-                            level: Number(lvls[sIdx]) || 0,
-                            maxLevel: d.maxLevel,
-                            sdkBaseValue: null
-                        }));
-                    }
-                    continue;
-                }
-                slot.name = chartWeapon.name;
-                slot.chartKey = chartKey;
-                const lvls = Array.isArray(slot.baseStatLevels) ? slot.baseStatLevels : [];
-                slot.resolvedStats = chartWeapon.stats.slice(0, 3).map((stObj, sIdx) => {
-                    const lvl = Number(lvls[sIdx]) || 0;
-                    const levelsArr = Array.isArray(stObj.levels) ? stObj.levels : [];
-                    const row = levelsArr.find((r) => Number(r.level) === lvl) || levelsArr[lvl] || null;
-                    const maxStLvl = levelsArr.length > 0 ? Number(levelsArr[levelsArr.length - 1].level) || 0 : 0;
-                    return { name: stObj.name === 'Multiplier' ? 'Bonus' : stObj.name, level: lvl, maxLevel: maxStLvl, sdkBaseValue: row && row.value !== undefined ? row.value : null };
-                });
-            }
-        }
-
         const workshop = save.readWorkshopFromSaveRoot ? save.readWorkshopFromSaveRoot(parsed) : null;
         if (workshop && typeof data.getWorkshopStatDefinitions === 'function') {
             workshop.definitions = data.getWorkshopStatDefinitions().map(({ levels, ...meta }) => meta);
@@ -379,4 +340,8 @@ window.addEventListener('DOMContentLoaded', () => {
         }
     }, 150);
 });
+
+
+
+
 
