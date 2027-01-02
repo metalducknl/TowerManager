@@ -12,18 +12,73 @@ window.TOWER_PAGES.slot17 = function renderModuleRerollSimPage({ fullData, raw, 
         { key: 'Core', label: 'Core', icon: 'currencies/core_shard_icon.png', desc: 'Golden Tower, Black Hole, DW, CL & SL' }
     ];
 
-    const RARITY_ORDER = ['Common', 'Rare', 'Epic', 'Legendary', 'Mythic', 'Ancestral'];
-    const RARITY_COLORS = {
-        Common: '#94a3b8',
-        Rare: '#38bdf8',
-        Epic: '#c084fc',
-        Legendary: '#facc15',
-        Mythic: '#f87171',
-        Ancestral: '#4ade80'
+    const MODULES_BY_TYPE = {
+        Cannon: [
+            { name: 'Astral Deliverance', icon: 'cannon/u/ad.png', unique: true },
+            { name: 'Being Annihilator', icon: 'cannon/u/ba.png', unique: true },
+            { name: 'Death Penalty', icon: 'cannon/u/dp.png', unique: true },
+            { name: 'Havoc Bringer', icon: 'cannon/u/hb.png', unique: true },
+            { name: 'Shrink Ray', icon: 'cannon/u/sr.png', unique: true },
+            { name: 'Amplifying Strike', icon: 'cannon/u/as.png', unique: true },
+            { name: 'Gravimetric Strike', icon: 'cannon/u/gs.png', unique: true },
+            { name: 'Bounce Blitzer', icon: 'cannon/nu/nu_bb.png', unique: false },
+            { name: 'Omniboost', icon: 'cannon/nu/nu_ob.png', unique: false },
+            { name: 'Rapidfire', icon: 'cannon/nu/nu_rb.png', unique: false },
+            { name: 'Sub-Zero', icon: 'cannon/nu/nu_sb.png', unique: false },
+            { name: 'Electron Cannon', icon: 'cannon/nu/nu_ec.png', unique: false },
+            { name: 'Micro Cannon', icon: 'cannon/nu/nu_mc.png', unique: false }
+        ],
+        Armor: [
+            { name: 'Anti-Cube Portal', icon: 'armor/u/acp.png', unique: true },
+            { name: 'Negative Mass Projector', icon: 'armor/u/nmp.png', unique: true },
+            { name: 'Space Displacer', icon: 'armor/u/sd.png', unique: true },
+            { name: 'Wormhole Redirector', icon: 'armor/u/wr.png', unique: true },
+            { name: 'Sharp Fortitude', icon: 'armor/u/sf.png', unique: true },
+            { name: 'Orbital Augment', icon: 'armor/u/oa.png', unique: true },
+            { name: 'Stasis Pulse', icon: 'armor/u/sp.png', unique: true },
+            { name: 'Diamond Nanowall', icon: 'armor/nu/nu_dn.png', unique: false },
+            { name: 'Nano Intercept', icon: 'armor/nu/nu_ni.png', unique: false },
+            { name: 'Photon Counter', icon: 'armor/nu/nu_pc.png', unique: false },
+            { name: 'Solar Reflector', icon: 'armor/nu/nu_sr.png', unique: false },
+            { name: 'Electron Barrier', icon: 'armor/nu/nu_eb.png', unique: false },
+            { name: 'Micro Barrier', icon: 'armor/nu/nu_mb.png', unique: false }
+        ],
+        Generator: [
+            { name: 'Black Hole Digestor', icon: 'generator/u/bhd.png', unique: true },
+            { name: 'Galaxy Compressor', icon: 'generator/u/gc.png', unique: true },
+            { name: 'Pulsar Harvester', icon: 'generator/u/ph.png', unique: true },
+            { name: 'Singularity Harness', icon: 'generator/u/sh.png', unique: true },
+            { name: 'Project Funding', icon: 'generator/u/pf.png', unique: true },
+            { name: 'Restorative Bonus', icon: 'generator/u/rb.png', unique: true },
+            { name: 'Inertia Thruster', icon: 'generator/u/it.png', unique: true },
+            { name: 'Orbital Sail', icon: 'generator/nu/nu_os.png', unique: false },
+            { name: 'Stellar Lift', icon: 'generator/nu/nu_sl.png', unique: false },
+            { name: 'Astral Reactor', icon: 'generator/nu/nu_ar.png', unique: false },
+            { name: 'Solar Drive', icon: 'generator/nu/nu_sds.png', unique: false },
+            { name: 'Electron Core', icon: 'generator/nu/nu_ec.png', unique: false },
+            { name: 'Micro Core', icon: 'generator/nu/nu_mc.png', unique: false }
+        ],
+        Core: [
+            { name: 'Dimension Core', icon: 'core/u/dc.png', unique: true },
+            { name: 'Harmony Conductor', icon: 'core/u/hc.png', unique: true },
+            { name: 'Multiverse Nexus', icon: 'core/u/mvn.png', unique: true },
+            { name: 'Om Chip', icon: 'core/u/oc.png', unique: true },
+            { name: 'Primordial Collapse', icon: 'core/u/pc.png', unique: true },
+            { name: 'Magnetic Hook', icon: 'core/u/mh.png', unique: true },
+            { name: 'Temporal Beacon', icon: 'core/u/tb.png', unique: true },
+            { name: 'Eon Mind', icon: 'core/nu/nu_em.png', unique: false },
+            { name: 'Galactic Lens', icon: 'core/nu/nu_gl.png', unique: false },
+            { name: 'Matrix Sim', icon: 'core/nu/nu_ms.png', unique: false },
+            { name: 'Electron Matrix', icon: 'core/nu/nu_ec.png', unique: false },
+            { name: 'Micro Matrix', icon: 'core/nu/nu_mc.png', unique: false }
+        ]
     };
+    const RARITY_ORDER = ['Common', 'Rare', 'Epic', 'Legendary', 'Mythic', 'Ancestral'];
+    const RARITY_COLORS = { Common: '#94a3b8', Rare: '#38bdf8', Epic: '#c084fc', Legendary: '#facc15', Mythic: '#f87171', Ancestral: '#4ade80' };
     const RARITY_CAPS = { Common: 20, Rare: 30, Epic: 60, Legendary: 100, Mythic: 140, Ancestral: 200 };
     const REROLL_COSTS = new Array(40, 160, 500, 1000, 1600, 2250, 3000);
     const RARITY_WEIGHTS = { Common: 0.462, Rare: 0.40, Epic: 0.10, Legendary: 0.025, Mythic: 0.01, Ancestral: 0.003 };
+
     const FALLBACK_POOLS = {
         Cannon: ['Attack Speed', 'Critical Chance', 'Critical Factor', 'Attack Range', 'Damage / Meter', 'Multishot Chance', 'Multishot Targets', 'Rapid Fire Chance', 'Rapid Fire Duration', 'Bounce Shot Chance', 'Bounce Shot Targets', 'Bounce Shot Range', 'Super Crit Chance', 'Super Crit Mult', 'Rend Armor Chance', 'Rend Armor Mult'],
         Armor: ['Health Regen', 'Defense %', 'Defense Absolute', 'Thorns', 'Lifesteal', 'Knockback Chance', 'Knockback Force', 'Orb Speed', 'Orbs', 'Shockwave Size', 'Shockwave Frequency', 'Land Mine Chance', 'Land Mine Damage', 'Land Mine Radius', 'Death Defy', 'Wall Health', 'Wall Rebuild'],
@@ -52,6 +107,8 @@ window.TOWER_PAGES.slot17 = function renderModuleRerollSimPage({ fullData, raw, 
         if (n >= 41) return 3;
         return 2;
     };
+
+    const getAssetUrl = (relPath) => (typeof resolveAssetPath === 'function' ? resolveAssetPath(relPath) : `assets/${relPath}`);
     const getBanCapForType = (modType) => {
         const kw = modType.toLowerCase();
         const found = labsList.find((l) => l && /ban/i.test(`${l.slug || ''} ${l.displayName || ''}`) && new RegExp(kw, 'i').test(`${l.slug || ''} ${l.displayName || ''}`));
@@ -62,9 +119,7 @@ window.TOWER_PAGES.slot17 = function renderModuleRerollSimPage({ fullData, raw, 
     for (const l of labsList) {
         if (!l) continue;
         const txt = `${l.slug || ''} ${l.displayName || ''}`;
-        if (/reroll.*cost|reroll.*discount/i.test(txt)) {
-            rerollDiscPct += (Number(l.level) || 0) * 1.0;
-        }
+        if (/reroll.*cost|reroll.*discount/i.test(txt)) rerollDiscPct += (Number(l.level) || 0) * 1.0;
     }
     const allVaultNodes = [...(Array.isArray(sdk.vault?.harmonyNodes) ? sdk.vault.harmonyNodes : []), ...(Array.isArray(sdk.vault?.powerNodes) ? sdk.vault.powerNodes : [])];
     for (const node of allVaultNodes) {
@@ -77,8 +132,9 @@ window.TOWER_PAGES.slot17 = function renderModuleRerollSimPage({ fullData, raw, 
 
     if (!window.__RS_STATE) {
         window.__RS_STATE = {
-            step: 'setup',
+            step: 'type',
             type: 'Cannon',
+            moduleName: 'Astral Deliverance',
             rarity: 'Ancestral',
             level: 141,
             slots: [],
@@ -90,17 +146,15 @@ window.TOWER_PAGES.slot17 = function renderModuleRerollSimPage({ fullData, raw, 
         };
     }
     const st = window.__RS_STATE;
+
     if (!st.initializedBans) {
         st.initializedBans = true;
         ['Cannon', 'Armor', 'Generator', 'Core'].forEach((t) => {
             const rawArr = r[`${t}SubstatBans`];
             const pool = getPoolForType(t);
-            if (Array.isArray(rawArr)) {
-                st.bans[t] = rawArr.map((idx) => pool[Number(idx)]?.label).filter(Boolean);
-            }
+            if (Array.isArray(rawArr)) st.bans[t] = rawArr.map((idx) => pool[Number(idx)]?.label).filter(Boolean);
         });
     }
-
     const syncSlotsArray = () => {
         const needed = getSlotCountForLevel(st.level);
         const pool = getPoolForType(st.type);
@@ -118,14 +172,30 @@ window.TOWER_PAGES.slot17 = function renderModuleRerollSimPage({ fullData, raw, 
     };
 
     window.setSimStep = (nextStep) => { st.step = nextStep; syncSlotsArray(); rerenderSim(); };
-    window.setSimModuleType = (newType) => {
+
+    window.pickSimType = (newType) => {
         st.type = newType;
+        const firstMod = MODULES_BY_TYPE[newType]?.[0];
+        st.moduleName = firstMod ? firstMod.name : newType;
         st.slots = [];
         st.shardsSpent = 0;
         st.rollsDone = 0;
+        st.step = 'module';
         syncSlotsArray();
         rerenderSim();
     };
+
+    window.pickSimModule = (modName) => {
+        st.moduleName = modName;
+        const modObj = (MODULES_BY_TYPE[st.type] || []).find((m) => m.name === modName);
+        if (modObj?.unique && RARITY_ORDER.indexOf(st.rarity) < 2) {
+            st.rarity = 'Epic';
+        }
+        st.step = 'config';
+        syncSlotsArray();
+        rerenderSim();
+    };
+
     window.setSimRarity = (newRar) => {
         st.rarity = newRar;
         const maxCap = RARITY_CAPS[newRar] || 200;
@@ -135,6 +205,7 @@ window.TOWER_PAGES.slot17 = function renderModuleRerollSimPage({ fullData, raw, 
         syncSlotsArray();
         rerenderSim();
     };
+
     window.setSimLevel = (newLv) => {
         const maxCap = RARITY_CAPS[st.rarity] || 200;
         st.level = Math.max(1, Math.min(maxCap, Number(newLv) || 1));
@@ -239,6 +310,8 @@ window.TOWER_PAGES.slot17 = function renderModuleRerollSimPage({ fullData, raw, 
     };
 
     const pool = getPoolForType(st.type);
+    const chosenModObj = (MODULES_BY_TYPE[st.type] || []).find((m) => m.name === st.moduleName) || MODULES_BY_TYPE[st.type]?.[0] || { name: st.type, icon: 'currencies/cannon_shard_icon.png', unique: true };
+    const chosenModImg = getAssetUrl(chosenModObj.icon);
     const maxCap = RARITY_CAPS[st.rarity] || 200;
     const slotCount = getSlotCountForLevel(st.level);
     const lockedCount = st.slots.filter((s) => s.locked).length;
@@ -248,57 +321,106 @@ window.TOWER_PAGES.slot17 = function renderModuleRerollSimPage({ fullData, raw, 
     const banCap = getBanCapForType(st.type);
     const activeBans = st.bans[st.type] || [];
     const currentRerollShards = Number(sdk.modules?.shards?.rerollCurrency ?? r.ModuleRerollCurrency_v2 ?? 0);
-    if (st.step === 'setup') {
-        const typeCardsHtml = TYPE_META.map((tm) => {
-            const active = st.type === tm.key;
-            const iconSrc = typeof resolveAssetPath === 'function' ? resolveAssetPath(tm.icon) : `assets/${tm.icon}`;
-            return `<button type="button" onclick="window.setSimModuleType('${tm.key}')" style="background:${active ? 'linear-gradient(165deg,rgba(14,38,68,0.98),rgba(8,18,36,0.98))' : '#0f172a'};border:2px solid ${active ? '#38bdf8' : 'rgba(148,163,184,0.24)'};box-shadow:${active ? '0 0 18px rgba(56,189,248,0.28)' : 'none'};border-radius:14px;padding:16px 14px;display:flex;flex-direction:column;align-items:center;gap:10px;cursor:pointer;text-align:center;">
-                <img src="${iconSrc}" alt="${tm.label}" style="width:52px;height:52px;object-fit:contain;filter:drop-shadow(0 0 8px rgba(56,189,248,0.35));" onerror="this.style.display='none'">
-                <div style="color:${active ? '#ffffff' : '#cbd5e1'};font-size:1.05rem;font-weight:900;">${tm.label}</div>
-                <div style="color:#94a3b8;font-size:0.74rem;font-weight:700;line-height:1.3;">${tm.desc}</div>
+    const userShardsStr = typeof fmtVal === 'function' ? fmtVal(currentRerollShards) : currentRerollShards.toLocaleString();
+    if (st.step === 'type') {
+        const grid2x2Html = TYPE_META.map((tm) => {
+            const iconSrc = getAssetUrl(tm.icon);
+            return `<button type="button" onclick="window.pickSimType('${tm.key}')" style="background:linear-gradient(165deg,rgba(15,23,42,0.96),rgba(8,13,26,0.98));border:2px solid rgba(56,189,248,0.35);border-radius:16px;padding:24px 18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;cursor:pointer;text-align:center;min-height:165px;">
+                <img src="${iconSrc}" alt="${tm.label}" style="width:64px;height:64px;object-fit:contain;filter:drop-shadow(0 0 12px rgba(56,189,248,0.4));" onerror="this.style.display='none'">
+                <div style="color:#ffffff;font-size:1.25rem;font-weight:900;letter-spacing:0.3px;">${tm.label}</div>
+                <div style="color:#94a3b8;font-size:0.78rem;font-weight:700;max-width:240px;line-height:1.35;">${tm.desc}</div>
             </button>`;
-        }).join('');
-
-        const rarityBtnsHtml = RARITY_ORDER.map((rk) => {
-            const active = st.rarity === rk;
-            const rCol = RARITY_COLORS[rk];
-            return `<button type="button" onclick="window.setSimRarity('${rk}')" style="background:${active ? 'rgba(56,189,248,0.16)' : '#0f172a'};border:2px solid ${active ? rCol : 'rgba(148,163,184,0.24)'};color:${active ? rCol : '#94a3b8'};border-radius:10px;padding:9px 16px;font-size:0.84rem;font-weight:900;cursor:pointer;">${rk}</button>`;
-        }).join('');
-
-        const levelPresets = [1, 41, 101, 141, 161, 201].filter((lv) => lv <= maxCap);
-        const levelPresetBtnsHtml = levelPresets.map((lv) => {
-            const active = st.level === lv;
-            return `<button type="button" onclick="window.setSimLevel(${lv})" style="background:${active ? 'rgba(56,189,248,0.22)' : '#0f172a'};border:1.5px solid ${active ? '#38bdf8' : 'rgba(148,163,184,0.24)'};color:${active ? '#ffffff' : '#94a3b8'};border-radius:8px;padding:6px 11px;font-family:Consolas,monospace;font-size:0.76rem;font-weight:900;cursor:pointer;">Lv.${lv} (${getSlotCountForLevel(lv)})</button>`;
         }).join('');
 
         return `<div style="background:linear-gradient(180deg,rgba(15,23,42,0.92),rgba(11,18,34,0.94));border:1px solid rgba(56,189,248,0.35);border-top:3px solid #38bdf8;border-radius:18px;padding:clamp(18px,2.4vw,26px);box-shadow:0 22px 55px rgba(0,0,0,0.65);display:flex;flex-direction:column;gap:14px;">
             <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;padding-bottom:12px;border-bottom:1px solid rgba(148,163,184,0.14);flex-shrink:0;text-align:left;">
                 <div style="display:flex;align-items:center;gap:12px;">${svgs?.SVG_TOWER || ''}<div><div style="color:#38bdf8;font-size:0.7rem;font-weight:800;letter-spacing:1.3px;text-transform:uppercase;">Calculators &amp; Sim &bull;</div><h2 style="color:#ffffff;font-size:1.5rem;font-weight:900;margin:0;">Module Reroll Simulator</h2></div></div>
-                <span style="background:#0f172a;border:1px solid rgba(56,189,248,0.32);color:#cbd5e1;padding:6px 12px;border-radius:8px;font-family:Consolas,monospace;font-size:0.76rem;font-weight:900;">Your Reroll Shards: <strong style="color:#38bdf8;">${typeof fmtVal === 'function' ? fmtVal(currentRerollShards) : currentRerollShards.toLocaleString()}</strong></span>
+                <span style="background:#0f172a;border:1px solid rgba(56,189,248,0.32);color:#cbd5e1;padding:6px 12px;border-radius:8px;font-family:Consolas,monospace;font-size:0.76rem;font-weight:900;">Your Reroll Shards: <strong style="color:#38bdf8;">${userShardsStr}</strong></span>
             </div>
             <div style="background:#080d1a;border:1px solid rgba(56,189,248,0.25);border-radius:12px;padding:12px 16px;text-align:left;color:#cbd5e1;font-size:0.84rem;line-height:1.45;">
-                <strong style="color:#ffffff;">How it works:</strong> Select your <span style="color:#38bdf8;font-weight:800;">Module Type</span>, <span style="color:#38bdf8;font-weight:800;">Rarity</span>, and <span style="color:#38bdf8;font-weight:800;">Level</span> below to determine how many Substat Slots are available. On the next screen, lock substats you already own, pick your target substats, and view exact roll odds &amp; Reroll Shard costs (with your <strong style="color:#ffffff;">Substat Ban Labs</strong> and <strong style="color:#ffffff;">Reroll Discounts</strong> applied).
+                <strong style="color:#ffffff;">Module Reroll Planner:</strong> Choose a module category below, pick the exact module you want to roll, and set its <span style="color:#38bdf8;font-weight:800;">Rarity</span> &amp; <span style="color:#38bdf8;font-weight:800;">Level</span>. We automatically apply your <strong style="color:#ffffff;">Substat Ban Labs</strong> and <strong style="color:#ffffff;">Reroll Cost Discounts</strong> from your savegame.
             </div>
-            <div style="flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:16px;padding-right:4px;text-align:left;">
-                <div style="display:flex;flex-direction:column;gap:8px;">
-                    <div style="color:#38bdf8;font-family:Consolas,monospace;font-size:0.78rem;font-weight:900;letter-spacing:0.6px;">STEP 1 &bull; CHOOSE MODULE TYPE</div>
-                    <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;">${typeCardsHtml}</div>
+            <div style="flex:1;min-height:0;overflow-y:auto;display:flex;align-items:center;justify-content:center;padding:6px;">
+                <div style="display:grid;grid-template-columns:repeat(2,minmax(220px,340px));gap:18px;width:100%;max-width:700px;justify-content:center;">
+                    ${grid2x2Html}
                 </div>
-                <div style="display:flex;flex-direction:column;gap:8px;">
-                    <div style="color:#38bdf8;font-family:Consolas,monospace;font-size:0.78rem;font-weight:900;letter-spacing:0.6px;">STEP 2 &bull; CHOOSE MODULE RARITY</div>
-                    <div style="display:flex;flex-wrap:wrap;gap:8px;">${rarityBtnsHtml}</div>
+            </div>
+        </div>`;
+    }
+
+    if (st.step === 'module') {
+        const modCardsHtml = (MODULES_BY_TYPE[st.type] || []).map((m) => {
+            const imgUrl = getAssetUrl(m.icon);
+            const borderCol = m.unique ? 'rgba(192,132,252,0.45)' : 'rgba(56,189,248,0.28)';
+            return `<button type="button" onclick="window.pickSimModule('${m.name.replace(/'/g, "\\'")}')" style="background:#0f172a;border:1.5px solid ${borderCol};border-radius:13px;padding:14px 10px;display:flex;flex-direction:column;align-items:center;gap:9px;cursor:pointer;text-align:center;">
+                <img src="${imgUrl}" alt="${m.name}" style="width:58px;height:58px;object-fit:contain;" onerror="this.style.display='none'">
+                <div style="color:#ffffff;font-size:0.82rem;font-weight:900;line-height:1.2;">${m.name}</div>
+                <span style="font-family:Consolas,monospace;font-size:0.62rem;font-weight:900;color:${m.unique ? '#c084fc' : '#94a3b8'};">${m.unique ? 'UNIQUE' : 'STANDARD'}</span>
+            </button>`;
+        }).join('');
+
+        return `<div style="background:linear-gradient(180deg,rgba(15,23,42,0.92),rgba(11,18,34,0.94));border:1px solid rgba(56,189,248,0.35);border-top:3px solid #38bdf8;border-radius:18px;padding:clamp(18px,2.4vw,26px);box-shadow:0 22px 55px rgba(0,0,0,0.65);display:flex;flex-direction:column;gap:14px;">
+            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;padding-bottom:12px;border-bottom:1px solid rgba(148,163,184,0.14);flex-shrink:0;text-align:left;">
+                <div style="display:flex;align-items:center;gap:12px;">
+                    <button type="button" onclick="window.setSimStep('type')" style="background:#0f172a;border:1.5px solid #38bdf8;color:#38bdf8;border-radius:9px;padding:7px 12px;font-size:0.78rem;font-weight:900;cursor:pointer;">&larr; All Types</button>
+                    <div><div style="color:#38bdf8;font-size:0.7rem;font-weight:800;letter-spacing:1.3px;text-transform:uppercase;">Step 2 &bull; Select ${st.type} Module</div><h2 style="color:#ffffff;font-size:1.45rem;font-weight:900;margin:0;">Choose Your ${st.type}</h2></div>
                 </div>
-                <div style="display:flex;flex-direction:column;gap:8px;">
-                    <div style="color:#38bdf8;font-family:Consolas,monospace;font-size:0.78rem;font-weight:900;letter-spacing:0.6px;">STEP 3 &bull; CHOOSE MODULE LEVEL (MAX LV.${maxCap} FOR ${st.rarity.toUpperCase()})</div>
-                    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;background:#0f172a;border:1px solid rgba(56,189,248,0.28);border-radius:12px;padding:12px 14px;">
-                        <input type="number" min="1" max="${maxCap}" value="${st.level}" onchange="window.setSimLevel(this.value)" style="width:78px;background:#080d1a;border:1.5px solid #38bdf8;border-radius:8px;padding:7px 8px;color:#ffffff;font-family:Consolas,monospace;font-size:0.95rem;font-weight:900;text-align:center;">
-                        <span style="color:#38bdf8;font-family:Consolas,monospace;font-size:0.86rem;font-weight:900;">= ${slotCount} Substat Slots</span>
-                        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-left:auto;">${levelPresetBtnsHtml}</div>
+            </div>
+            <div style="flex:1;min-height:0;overflow-y:auto;padding-right:4px;">
+                <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:11px;">
+                    ${modCardsHtml}
+                </div>
+            </div>
+        </div>`;
+    }
+    if (st.step === 'config') {
+        const availableRarsForMod = chosenModObj.unique ? RARITY_ORDER.slice(2) : RARITY_ORDER;
+        if (!availableRarsForMod.includes(st.rarity)) st.rarity = availableRarsForMod[0];
+        const curCap = RARITY_CAPS[st.rarity] || 200;
+        const rarityBtnsHtml = availableRarsForMod.map((rk) => {
+            const active = st.rarity === rk;
+            const rCol = RARITY_COLORS[rk];
+            return `<button type="button" onclick="window.setSimRarity('${rk}')" style="background:${active ? 'rgba(56,189,248,0.16)' : '#0f172a'};border:2px solid ${active ? rCol : 'rgba(148,163,184,0.24)'};color:${active ? rCol : '#94a3b8'};border-radius:10px;padding:9px 15px;font-size:0.84rem;font-weight:900;cursor:pointer;">${rk}</button>`;
+        }).join('');
+
+        const levelPresets = [1, 41, 101, 141, 161, 201].filter((lv) => lv <= curCap);
+        const levelPresetBtnsHtml = levelPresets.map((lv) => {
+            const active = st.level === lv;
+            return `<button type="button" onclick="window.setSimLevel(${lv})" style="background:${active ? 'rgba(56,189,248,0.22)' : '#0f172a'};border:1.5px solid ${active ? '#38bdf8' : 'rgba(148,163,184,0.24)'};color:${active ? '#ffffff' : '#94a3b8'};border-radius:8px;padding:6px 10px;font-family:Consolas,monospace;font-size:0.75rem;font-weight:900;cursor:pointer;">Lv.${lv} (${getSlotCountForLevel(lv)})</button>`;
+        }).join('');
+        const rarColor = RARITY_COLORS[st.rarity] || '#38bdf8';
+
+        return `<div style="background:linear-gradient(180deg,rgba(15,23,42,0.92),rgba(11,18,34,0.94));border:1px solid rgba(56,189,248,0.35);border-top:3px solid #38bdf8;border-radius:18px;padding:clamp(18px,2.4vw,26px);box-shadow:0 22px 55px rgba(0,0,0,0.65);display:flex;flex-direction:column;gap:14px;">
+            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;padding-bottom:12px;border-bottom:1px solid rgba(148,163,184,0.14);flex-shrink:0;text-align:left;">
+                <div style="display:flex;align-items:center;gap:12px;">
+                    <button type="button" onclick="window.setSimStep('module')" style="background:#0f172a;border:1.5px solid #38bdf8;color:#38bdf8;border-radius:9px;padding:7px 12px;font-size:0.78rem;font-weight:900;cursor:pointer;">&larr; Change ${st.type}</button>
+                    <div><div style="color:#38bdf8;font-size:0.7rem;font-weight:800;letter-spacing:1.3px;text-transform:uppercase;">Step 3 &bull; Rarity &amp; Level</div><h2 style="color:#ffffff;font-size:1.45rem;font-weight:900;margin:0;">Configure ${chosenModObj.name}</h2></div>
+                </div>
+            </div>
+            <div style="flex:1;min-height:0;overflow-y:auto;display:grid;grid-template-columns:230px 1fr;gap:16px;align-items:start;text-align:left;">
+                <div style="background:#0f172a;border:2px solid ${rarColor};border-radius:16px;padding:20px 14px;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;">
+                    <img src="${chosenModImg}" alt="${chosenModObj.name}" style="width:84px;height:84px;object-fit:contain;" onerror="this.style.display='none'">
+                    <div style="color:#ffffff;font-size:1.05rem;font-weight:900;">${chosenModObj.name}</div>
+                    <div style="color:${rarColor};font-family:Consolas,monospace;font-size:0.84rem;font-weight:900;">${st.rarity} &bull; Lv.${st.level}</div>
+                    <div style="background:#080d1a;border:1px solid rgba(56,189,248,0.3);border-radius:8px;padding:5px 12px;color:#38bdf8;font-family:Consolas,monospace;font-size:0.78rem;font-weight:900;">${slotCount} Substat Slots</div>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:16px;">
+                    <div style="display:flex;flex-direction:column;gap:8px;">
+                        <div style="color:#38bdf8;font-family:Consolas,monospace;font-size:0.78rem;font-weight:900;">SELECT RARITY OF ${chosenModObj.name.toUpperCase()}</div>
+                        <div style="display:flex;flex-wrap:wrap;gap:8px;">${rarityBtnsHtml}</div>
+                    </div>
+                    <div style="display:flex;flex-direction:column;gap:8px;">
+                        <div style="color:#38bdf8;font-family:Consolas,monospace;font-size:0.78rem;font-weight:900;">SELECT LEVEL (MAX LV.${curCap})</div>
+                        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;background:#0f172a;border:1px solid rgba(56,189,248,0.28);border-radius:12px;padding:12px 14px;">
+                            <input type="number" min="1" max="${curCap}" value="${st.level}" onchange="window.setSimLevel(this.value)" style="width:78px;background:#080d1a;border:1.5px solid #38bdf8;border-radius:8px;padding:7px 8px;color:#ffffff;font-family:Consolas,monospace;font-size:0.95rem;font-weight:900;text-align:center;">
+                            <span style="color:#38bdf8;font-family:Consolas,monospace;font-size:0.84rem;font-weight:900;">= ${slotCount} Substat Slots</span>
+                            <div style="display:flex;flex-wrap:wrap;gap:6px;margin-left:auto;">${levelPresetBtnsHtml}</div>
+                        </div>
                     </div>
                 </div>
             </div>
             <div style="display:flex;justify-content:flex-end;padding-top:8px;border-top:1px solid rgba(148,163,184,0.14);flex-shrink:0;">
-                <button type="button" onclick="window.setSimStep('sim')" style="background:linear-gradient(135deg,#0284c7,#38bdf8);border:1.5px solid #7dd3fc;color:#ffffff;border-radius:10px;padding:10px 22px;font-size:0.9rem;font-weight:900;cursor:pointer;box-shadow:0 0 18px rgba(56,189,248,0.35);">Continue with ${st.type} (${st.rarity} Lv.${st.level}) &rarr;</button>
+                <button type="button" onclick="window.setSimStep('sim')" style="background:linear-gradient(135deg,#0284c7,#38bdf8);border:1.5px solid #7dd3fc;color:#ffffff;border-radius:10px;padding:10px 22px;font-size:0.9rem;font-weight:900;cursor:pointer;">Equip &amp; Set Substats &rarr;</button>
             </div>
         </div>`;
     }
@@ -311,9 +433,7 @@ window.TOWER_PAGES.slot17 = function renderModuleRerollSimPage({ fullData, raw, 
     let singleOpenHitProb = 0;
     for (const ws of wantedSlots) {
         const minIdx = RARITY_ORDER.indexOf(ws.rarity);
-        const rarProb = allowedRars
-            .filter((rk) => RARITY_ORDER.indexOf(rk) >= minIdx)
-            .reduce((sum, rk) => sum + (RARITY_WEIGHTS[rk] || 0), 0) / Math.max(0.0001, totalW);
+        const rarProb = allowedRars.filter((rk) => RARITY_ORDER.indexOf(rk) >= minIdx).reduce((sum, rk) => sum + (RARITY_WEIGHTS[rk] || 0), 0) / Math.max(0.0001, totalW);
         singleOpenHitProb += rarProb * (1 / eligibleCount);
     }
     singleOpenHitProb = Math.min(0.9999, singleOpenHitProb);
@@ -327,8 +447,7 @@ window.TOWER_PAGES.slot17 = function renderModuleRerollSimPage({ fullData, raw, 
         const valPreview = subMeta?.valuesByRarity?.[slot.rarity] || '';
         const subOptions = pool.map((p) => `<option value="${p.label.replace(/"/g, '&quot;')}" ${p.label === slot.label ? 'selected' : ''}>${p.label}</option>`).join('');
         const rarOptions = allowedRars.map((rk) => `<option value="${rk}" ${rk === slot.rarity ? 'selected' : ''}>${rk}</option>`).join('');
-
-        return `<div style="background:#0f172a;border:1.5px solid ${slot.locked ? '#38bdf8' : (slot.active ? 'rgba(56,189,248,0.5)' : 'rgba(148,163,184,0.22)')};border-left:4px solid ${rCol};border-radius:10px;padding:9px 12px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
+        return `<div style="background:#0f172a;border:1.5px solid ${slot.locked ? '#38bdf8' : 'rgba(56,189,248,0.28)'};border-left:4px solid ${rCol};border-radius:10px;padding:9px 12px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
             <div style="display:flex;align-items:center;gap:8px;flex:1;min-width:220px;">
                 <span style="color:#64748b;font-family:Consolas,monospace;font-size:0.74rem;font-weight:900;">#${idx + 1}</span>
                 <select onchange="window.setSimSlotSubstat(${idx}, this.value)" style="background:#080d1a;border:1px solid rgba(148,163,184,0.28);border-radius:7px;padding:5px 8px;color:#ffffff;font-size:0.8rem;font-weight:800;flex:1;min-width:145px;">${subOptions}</select>
@@ -342,55 +461,51 @@ window.TOWER_PAGES.slot17 = function renderModuleRerollSimPage({ fullData, raw, 
         </div>`;
     }).join('');
 
+    const leftColHtml = `
+        <div style="display:flex;flex-direction:column;gap:8px;text-align:left;">
+            <div style="display:flex;justify-content:space-between;align-items:center;"><span style="color:#ffffff;font-size:0.86rem;font-weight:900;">Substat Slots (LOCK owned &bull; TARGET wanted)</span><button type="button" onclick="window.resetSimCounter()" style="background:#0f172a;border:1px solid rgba(148,163,184,0.3);color:#94a3b8;border-radius:7px;padding:4px 10px;font-size:0.7rem;font-weight:800;cursor:pointer;">Reset Sim</button></div>
+            ${slotsHtml}
+            <div style="background:#080d1a;border:1px solid rgba(56,189,248,0.28);border-radius:11px;padding:11px 13px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-top:2px;">
+                <div style="display:flex;gap:7px;">
+                    <button type="button" onclick="window.runSimReroll(1)" style="background:linear-gradient(135deg,#0284c7,#38bdf8);border:1px solid #7dd3fc;color:#ffffff;border-radius:8px;padding:7px 14px;font-size:0.78rem;font-weight:900;cursor:pointer;">Test Roll 1x</button>
+                    <button type="button" onclick="window.runSimReroll(10)" style="background:#0f172a;border:1.5px solid #38bdf8;color:#38bdf8;border-radius:8px;padding:7px 12px;font-size:0.78rem;font-weight:900;cursor:pointer;">10x</button>
+                    <button type="button" onclick="window.runSimReroll(100)" style="background:#0f172a;border:1.5px solid #38bdf8;color:#38bdf8;border-radius:8px;padding:7px 12px;font-size:0.78rem;font-weight:900;cursor:pointer;">100x</button>
+                </div>
+                <div style="font-family:Consolas,monospace;font-size:0.76rem;font-weight:900;color:#cbd5e1;">Sim Rolls: <span style="color:#38bdf8;">${st.rollsDone.toLocaleString()}</span> &bull; Spent: <span style="color:#38bdf8;">${st.shardsSpent.toLocaleString()}</span></div>
+            </div>
+            <div style="color:#94a3b8;font-family:Consolas,monospace;font-size:0.74rem;font-weight:700;">${st.lastLog}</div>
+        </div>`;
     const banPillsHtml = pool.map((p) => {
         const isBanned = activeBans.includes(p.label);
         return `<button type="button" onclick="window.toggleSimBan('${p.label.replace(/'/g, "\\'")}')" style="background:${isBanned ? 'rgba(248,113,113,0.18)' : '#080d1a'};border:1px solid ${isBanned ? '#f87171' : 'rgba(148,163,184,0.22)'};color:${isBanned ? '#fca5a5' : '#94a3b8'};border-radius:7px;padding:4px 8px;font-size:0.7rem;font-weight:800;cursor:pointer;text-decoration:${isBanned ? 'line-through' : 'none'};">${p.label}</button>`;
     }).join('');
+
     const oddsPctStr = wantedSlots.length === 0 ? '0%' : (rollHitProb * 100).toFixed(3) + '%';
     const avgRollsStr = wantedSlots.length === 0 ? '—' : expectedRolls.toLocaleString();
     const avgShardsStr = wantedSlots.length === 0 ? '—' : (typeof fmtVal === 'function' ? fmtVal(expectedShards) : expectedShards.toLocaleString());
-    const userShardsStr = typeof fmtVal === 'function' ? fmtVal(currentRerollShards) : currentRerollShards.toLocaleString();
+
+    const rightColHtml = `
+        <div style="display:flex;flex-direction:column;gap:10px;text-align:left;">
+            <div style="background:#0f172a;border:1.5px solid rgba(56,189,248,0.32);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px;">
+                <div style="color:#ffffff;font-size:0.88rem;font-weight:900;">Expected Chance &amp; Shard Cost</div>
+                <div style="color:#94a3b8;font-size:0.75rem;line-height:1.4;">Probability to hit any of your <strong style="color:#38bdf8;">${wantedSlots.length} TARGET</strong> substat(s) across <strong style="color:#ffffff;">${openSlots} open slot(s)</strong>:</div>
+                <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;font-family:Consolas,monospace;text-align:center;">
+                    <div style="background:#080d1a;border:1px solid rgba(56,189,248,0.24);border-radius:8px;padding:8px 6px;"><div style="color:#94a3b8;font-size:0.62rem;">ODDS / ROLL</div><div style="color:#ffffff;font-size:0.86rem;font-weight:900;margin-top:2px;">${oddsPctStr}</div></div>
+                    <div style="background:#080d1a;border:1px solid rgba(56,189,248,0.24);border-radius:8px;padding:8px 6px;"><div style="color:#94a3b8;font-size:0.62rem;">AVG ROLLS</div><div style="color:#38bdf8;font-size:0.86rem;font-weight:900;margin-top:2px;">${avgRollsStr}</div></div>
+                    <div style="background:#080d1a;border:1px solid rgba(56,189,248,0.24);border-radius:8px;padding:8px 6px;"><div style="color:#94a3b8;font-size:0.62rem;">AVG SHARDS</div><div style="color:#38bdf8;font-size:0.86rem;font-weight:900;margin-top:2px;">${avgShardsStr}</div></div>
+                </div>
+            </div>
+            <div style="background:#0f172a;border:1.5px solid rgba(56,189,248,0.32);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px;flex:1;">
+                <div style="display:flex;justify-content:space-between;align-items:center;"><span style="color:#ffffff;font-size:0.84rem;font-weight:900;">Substat Bans (${st.type})</span><span style="color:#38bdf8;font-family:Consolas,monospace;font-size:0.74rem;font-weight:900;">${activeBans.length} / ${banCap} Lab Slots</span></div>
+                <div style="display:flex;flex-wrap:wrap;gap:5px;">${banPillsHtml}</div>
+            </div>
+        </div>`;
 
     return `<div style="background:linear-gradient(180deg,rgba(15,23,42,0.92),rgba(11,18,34,0.94));border:1px solid rgba(56,189,248,0.35);border-top:3px solid #38bdf8;border-radius:18px;padding:clamp(18px,2.4vw,26px);box-shadow:0 22px 55px rgba(0,0,0,0.65);display:flex;flex-direction:column;gap:12px;">
         <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;padding-bottom:12px;border-bottom:1px solid rgba(148,163,184,0.14);flex-shrink:0;text-align:left;">
-            <div style="display:flex;align-items:center;gap:12px;">
-                <button type="button" onclick="window.setSimStep('setup')" style="background:#0f172a;border:1.5px solid #38bdf8;color:#38bdf8;border-radius:9px;padding:7px 12px;font-size:0.78rem;font-weight:900;cursor:pointer;">&larr; Change Setup</button>
-                <div><div style="color:#38bdf8;font-size:0.7rem;font-weight:800;letter-spacing:1.3px;text-transform:uppercase;">${st.type} &bull; ${st.rarity} &bull; Level ${st.level} (${slotCount} Slots)</div><h2 style="color:#ffffff;font-size:1.45rem;font-weight:900;margin:0;">Substat Odds &amp; Reroll Cost</h2></div>
-            </div>
-            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-family:Consolas,monospace;font-size:0.76rem;font-weight:900;">
-                <span style="background:#0f172a;border:1px solid rgba(56,189,248,0.32);color:#cbd5e1;padding:6px 11px;border-radius:8px;">Your Shards: <strong style="color:#38bdf8;">${userShardsStr}</strong></span>
-                <span style="background:#0f172a;border:1px solid rgba(56,189,248,0.32);color:#cbd5e1;padding:6px 11px;border-radius:8px;">Cost / Roll: <strong style="color:#38bdf8;">${finalCostPerRoll.toLocaleString()}</strong>${rerollDiscPct > 0 ? ` (-${rerollDiscPct.toFixed(0)}%)` : ''}</span>
-            </div>
+            <div style="display:flex;align-items:center;gap:12px;"><button type="button" onclick="window.setSimStep('config')" style="background:#0f172a;border:1.5px solid #38bdf8;color:#38bdf8;border-radius:9px;padding:7px 12px;font-size:0.78rem;font-weight:900;cursor:pointer;">&larr; Setup</button><img src="${chosenModImg}" alt="${chosenModObj.name}" style="width:42px;height:42px;object-fit:contain;" onerror="this.style.display='none'"><div><div style="color:#38bdf8;font-size:0.7rem;font-weight:800;letter-spacing:1.3px;text-transform:uppercase;">${chosenModObj.name} &bull; ${st.rarity} &bull; Lv.${st.level} (${slotCount} Slots)</div><h2 style="color:#ffffff;font-size:1.4rem;font-weight:900;margin:0;">Substats, Odds &amp; Reroll Cost</h2></div></div>
+            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-family:Consolas,monospace;font-size:0.76rem;font-weight:900;"><span style="background:#0f172a;border:1px solid rgba(56,189,248,0.32);color:#cbd5e1;padding:6px 11px;border-radius:8px;">Your Shards: <strong style="color:#38bdf8;">${userShardsStr}</strong></span><span style="background:#0f172a;border:1px solid rgba(56,189,248,0.32);color:#cbd5e1;padding:6px 11px;border-radius:8px;">Cost / Roll: <strong style="color:#38bdf8;">${finalCostPerRoll.toLocaleString()}</strong>${rerollDiscPct > 0 ? ` (-${rerollDiscPct.toFixed(0)}%)` : ''}</span></div>
         </div>
-        <div style="flex:1;min-height:0;overflow-y:auto;padding-right:6px;display:grid;grid-template-columns:1.35fr 1fr;gap:12px;">
-            <div style="display:flex;flex-direction:column;gap:8px;text-align:left;">
-                <div style="display:flex;justify-content:space-between;align-items:center;"><span style="color:#ffffff;font-size:0.86rem;font-weight:900;">Configure Substats (LOCK owned &bull; TARGET wanted)</span><button type="button" onclick="window.resetSimCounter()" style="background:#0f172a;border:1px solid rgba(148,163,184,0.3);color:#94a3b8;border-radius:7px;padding:4px 10px;font-size:0.7rem;font-weight:800;cursor:pointer;">Reset Sim</button></div>
-                ${slotsHtml}
-                <div style="background:#080d1a;border:1px solid rgba(56,189,248,0.28);border-radius:11px;padding:11px 13px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-top:2px;">
-                    <div style="display:flex;gap:7px;flex-wrap:wrap;">
-                        <button type="button" onclick="window.runSimReroll(1)" style="background:linear-gradient(135deg,#0284c7,#38bdf8);border:1px solid #7dd3fc;color:#ffffff;border-radius:8px;padding:7px 14px;font-size:0.78rem;font-weight:900;cursor:pointer;">Test Roll 1x</button>
-                        <button type="button" onclick="window.runSimReroll(10)" style="background:#0f172a;border:1.5px solid #38bdf8;color:#38bdf8;border-radius:8px;padding:7px 12px;font-size:0.78rem;font-weight:900;cursor:pointer;">10x</button>
-                        <button type="button" onclick="window.runSimReroll(100)" style="background:#0f172a;border:1.5px solid #38bdf8;color:#38bdf8;border-radius:8px;padding:7px 12px;font-size:0.78rem;font-weight:900;cursor:pointer;">100x</button>
-                    </div>
-                    <div style="font-family:Consolas,monospace;font-size:0.76rem;font-weight:900;color:#cbd5e1;">Sim Rolls: <span style="color:#38bdf8;">${st.rollsDone.toLocaleString()}</span> &bull; Spent: <span style="color:#38bdf8;">${st.shardsSpent.toLocaleString()}</span></div>
-                </div>
-                <div style="color:#94a3b8;font-family:Consolas,monospace;font-size:0.74rem;font-weight:700;">${st.lastLog}</div>
-            </div>
-            <div style="display:flex;flex-direction:column;gap:10px;text-align:left;">
-                <div style="background:#0f172a;border:1.5px solid rgba(56,189,248,0.32);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px;">
-                    <div style="color:#ffffff;font-size:0.88rem;font-weight:900;">Expected Chance &amp; Shard Cost</div>
-                    <div style="color:#94a3b8;font-size:0.75rem;line-height:1.4;">Probability to hit any of your <strong style="color:#38bdf8;">${wantedSlots.length} TARGET</strong> substat(s) across <strong style="color:#ffffff;">${openSlots} open slot(s)</strong>:</div>
-                    <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;font-family:Consolas,monospace;text-align:center;">
-                        <div style="background:#080d1a;border:1px solid rgba(56,189,248,0.24);border-radius:8px;padding:8px 6px;"><div style="color:#94a3b8;font-size:0.62rem;">ODDS / ROLL</div><div style="color:#ffffff;font-size:0.86rem;font-weight:900;margin-top:2px;">${oddsPctStr}</div></div>
-                        <div style="background:#080d1a;border:1px solid rgba(56,189,248,0.24);border-radius:8px;padding:8px 6px;"><div style="color:#94a3b8;font-size:0.62rem;">AVG ROLLS</div><div style="color:#38bdf8;font-size:0.86rem;font-weight:900;margin-top:2px;">${avgRollsStr}</div></div>
-                        <div style="background:#080d1a;border:1px solid rgba(56,189,248,0.24);border-radius:8px;padding:8px 6px;"><div style="color:#94a3b8;font-size:0.62rem;">AVG SHARDS</div><div style="color:#38bdf8;font-size:0.86rem;font-weight:900;margin-top:2px;">${avgShardsStr}</div></div>
-                    </div>
-                </div>
-                <div style="background:#0f172a;border:1.5px solid rgba(56,189,248,0.32);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px;flex:1;">
-                    <div style="display:flex;justify-content:space-between;align-items:center;"><span style="color:#ffffff;font-size:0.84rem;font-weight:900;">Substat Bans (${st.type})</span><span style="color:#38bdf8;font-family:Consolas,monospace;font-size:0.74rem;font-weight:900;">${activeBans.length} / ${banCap} Lab Slots</span></div>
-                    <div style="display:flex;flex-wrap:wrap;gap:5px;">${banPillsHtml}</div>
-                </div>
-            </div>
-        </div>
+        <div style="flex:1;min-height:0;overflow-y:auto;padding-right:6px;display:grid;grid-template-columns:1.35fr 1fr;gap:12px;">${leftColHtml}${rightColHtml}</div>
     </div>`;
 };
