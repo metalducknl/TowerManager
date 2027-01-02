@@ -256,13 +256,18 @@ window.TOWER_PAGES.slot10 = function renderLabPriorityPage({ fullData, raw, svgs
         : filteredList.map((item, idx) => {
             const isHigh = item.prioLevel === 'high';
             const isMed = item.prioLevel === 'medium';
-            const badgeBorder = isHigh ? '#38bdf8' : (isMed ? 'rgba(148,163,184,0.45)' : 'rgba(100,116,139,0.3)');
-            const badgeColor = isHigh ? '#38bdf8' : (isMed ? '#cbd5e1' : '#64748b');
-            const badgeBg = isHigh ? 'rgba(56,189,248,0.14)' : '#080d1a';
-            return `<div style="background:linear-gradient(90deg,#0f172a 0%,#0b1222 100%);border:1px solid ${item.isResearching ? '#38bdf8' : 'rgba(56,189,248,0.26)'};border-left:3.5px solid ${isHigh ? '#38bdf8' : 'rgba(56,189,248,0.35)'};border-radius:11px;padding:10px 14px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;text-align:left;">
+            const badgeBg = isHigh
+                ? 'linear-gradient(135deg,#0284c7 0%,#38bdf8 100%)'
+                : (isMed ? 'linear-gradient(135deg,#0c4a6e 0%,#0369a1 100%)' : 'linear-gradient(135deg,#081c2e 0%,#0c2a44 100%)');
+            const badgeBorder = isHigh ? '#7dd3fc' : (isMed ? '#0284c7' : '#163a5c');
+            const badgeColor = isHigh ? '#ffffff' : (isMed ? '#bae6fd' : '#64748b');
+            const badgeShadow = isHigh ? '0 0 12px rgba(56,189,248,0.4)' : 'none';
+            const rowBorderLeft = isHigh ? '#38bdf8' : (isMed ? '#0284c7' : '#163a5c');
+
+            return `<div style="background:linear-gradient(90deg,#0f172a 0%,#0b1222 100%);border:1px solid ${item.isResearching ? '#38bdf8' : 'rgba(56,189,248,0.24)'};border-left:3.5px solid ${rowBorderLeft};border-radius:11px;padding:10px 14px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;text-align:left;">
                 <div style="display:flex;align-items:center;gap:11px;min-width:240px;flex:1;">
                     <span style="color:#64748b;font-family:Consolas,monospace;font-size:0.78rem;font-weight:900;min-width:26px;">#${idx + 1}</span>
-                    <span style="background:${badgeBg};border:1px solid ${badgeBorder};color:${badgeColor};font-family:Consolas,monospace;font-size:0.66rem;font-weight:900;padding:3px 9px;border-radius:7px;min-width:118px;text-align:center;">${item.prioLabel}</span>
+                    <span style="background:${badgeBg};border:1px solid ${badgeBorder};color:${badgeColor};box-shadow:${badgeShadow};font-family:Consolas,monospace;font-size:0.66rem;font-weight:900;padding:3px 10px;border-radius:7px;min-width:120px;text-align:center;">${item.prioLabel}</span>
                     <span style="background:#080d1a;border:1px solid rgba(148,163,184,0.24);color:#94a3b8;font-family:Consolas,monospace;font-size:0.64rem;font-weight:900;padding:3px 8px;border-radius:7px;min-width:68px;text-align:center;">${item.tag}</span>
                     <div style="min-width:0;">
                         <div style="color:#ffffff;font-size:0.9rem;font-weight:900;">${item.name}${item.isResearching ? ' <span style="background:rgba(56,189,248,0.16);border:1px solid #38bdf8;color:#38bdf8;font-family:Consolas,monospace;font-size:0.62rem;padding:1px 7px;border-radius:999px;margin-left:6px;">RESEARCHING</span>' : ''}</div>
@@ -298,40 +303,33 @@ window.TOWER_PAGES.slot10 = function renderLabPriorityPage({ fullData, raw, svgs
 
     const renderBoostBtn = (m) => {
         const active = cellMult === m;
-        return `<button type="button" onclick="window.setLabPrioCellMult(${m})" style="background:${active ? 'rgba(56,189,248,0.22)' : '#0f172a'};border:1.5px solid ${active ? '#38bdf8' : 'rgba(148,163,184,0.25)'};color:${active ? '#ffffff' : '#94a3b8'};border-radius:6px;padding:4px 0;width:42px;text-align:center;font-family:Consolas,monospace;font-size:0.74rem;font-weight:900;cursor:pointer;">${m}x</button>`;
+        return `<button type="button" onclick="window.setLabPrioCellMult(${m})" style="background:${active ? 'rgba(56,189,248,0.22)' : '#0f172a'};border:1.5px solid ${active ? '#38bdf8' : 'rgba(148,163,184,0.25)'};color:${active ? '#ffffff' : '#94a3b8'};border-radius:6px;padding:4px 0;width:44px;text-align:center;font-family:Consolas,monospace;font-size:0.74rem;font-weight:900;cursor:pointer;">${m}x</button>`;
     };
 
     const offActive = cellMult === 1;
     const offBtnHtml = `<button type="button" onclick="window.setLabPrioCellMult(1)" title="No Cell Boost (1x)" style="background:${offActive ? 'rgba(56,189,248,0.22)' : '#0f172a'};border:1.5px solid ${offActive ? '#38bdf8' : 'rgba(148,163,184,0.25)'};color:${offActive ? '#ffffff' : '#94a3b8'};border-radius:6px;width:28px;align-self:stretch;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:Consolas,monospace;font-size:0.68rem;font-weight:900;line-height:1.1;cursor:pointer;"><span>O</span><span>F</span><span>F</span></button>`;
     const boostRow1Html = [1.5, 2, 3, 4].map(renderBoostBtn).join('');
     const boostRow2Html = [5, 6, 7, 8].map(renderBoostBtn).join('');
-    const totalDiscPctStr = ((1 - coinCostMult) * 100).toFixed(1);
 
     return `<div style="background:linear-gradient(180deg,rgba(15,23,42,0.92),rgba(11,18,34,0.94));border:1px solid rgba(56,189,248,0.35);border-top:3px solid #38bdf8;border-radius:18px;padding:clamp(18px,2.4vw,26px);box-shadow:0 22px 55px rgba(0,0,0,0.65);display:flex;flex-direction:column;gap:12px;">
         <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;padding-bottom:12px;border-bottom:1px solid rgba(148,163,184,0.14);flex-shrink:0;text-align:left;">
             <div style="display:flex;align-items:center;gap:12px;">${svgs?.SVG_TOWER || ''}<div><div style="color:#38bdf8;font-size:0.7rem;font-weight:800;letter-spacing:1.3px;text-transform:uppercase;">Path to Max &bull;</div><h2 style="color:#ffffff;font-size:1.5rem;font-weight:900;margin:0;">Lab Priority</h2></div></div>
-            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:7px;font-family:Consolas,monospace;font-size:0.73rem;font-weight:900;">
-                <span style="background:#0f172a;border:1px solid rgba(56,189,248,0.32);color:#cbd5e1;padding:5px 10px;border-radius:8px;">Farm: <strong style="color:#38bdf8;">T${farmTier}</strong> (~W${avgFarmWave.toLocaleString()})</span>
-                <span style="background:#0f172a;border:1px solid rgba(56,189,248,0.32);color:#cbd5e1;padding:5px 10px;border-radius:8px;">Push: <strong style="color:#38bdf8;">T${highestPushTier} &rarr; T${nextPushTier}</strong></span>
-                <span style="background:#0f172a;border:1px solid rgba(56,189,248,0.32);color:#cbd5e1;padding:5px 10px;border-radius:8px;">Fleets (T14+): <strong style="color:${facesFleets ? '#38bdf8' : '#64748b'};">${facesFleets ? 'ACTIVE' : 'NOT YET'}</strong></span>
-                <span style="background:#0f172a;border:1px solid rgba(56,189,248,0.32);color:#cbd5e1;padding:5px 10px;border-radius:8px;">Speed: <strong style="color:#38bdf8;">${totalSpeedMult.toFixed(2)}x</strong></span>
-                <span style="background:#0f172a;border:1px solid rgba(56,189,248,0.32);color:#cbd5e1;padding:5px 10px;border-radius:8px;">Disc: <strong style="color:#38bdf8;">-${totalDiscPctStr}%</strong></span>
+            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-family:Consolas,monospace;font-size:0.76rem;font-weight:900;">
+                <span style="background:#0f172a;border:1px solid rgba(56,189,248,0.32);color:#cbd5e1;padding:6px 12px;border-radius:8px;">Farm: <strong style="color:#38bdf8;">T${farmTier}</strong> (~W${avgFarmWave.toLocaleString()})</span>
+                <span style="background:#0f172a;border:1px solid rgba(56,189,248,0.32);color:#cbd5e1;padding:6px 12px;border-radius:8px;">Push: <strong style="color:#38bdf8;">T${highestPushTier} &rarr; T${nextPushTier}</strong></span>
             </div>
         </div>
         <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;flex-shrink:0;">
-            <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;"><span style="color:#94a3b8;font-size:0.74rem;font-weight:900;margin-right:2px;">FOCUS:</span>${focusButtonsHtml}</div>
-            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-                <div style="background:#080d1a;border:1px solid rgba(56,189,248,0.28);border-radius:10px;padding:6px 10px;display:flex;align-items:center;gap:10px;">
-                    <span style="color:#94a3b8;font-size:0.74rem;font-weight:900;line-height:1.2;text-align:right;">Lab Speed<br>Multiplier:</span>
-                    <div style="display:flex;align-items:stretch;gap:5px;">
-                        ${offBtnHtml}
-                        <div style="display:flex;flex-direction:column;gap:4px;">
-                            <div style="display:flex;gap:4px;">${boostRow1Html}</div>
-                            <div style="display:flex;gap:4px;">${boostRow2Html}</div>
-                        </div>
+            <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;"><span style="color:#94a3b8;font-size:0.78rem;font-weight:900;margin-right:3px;">Focus on:</span>${focusButtonsHtml}</div>
+            <div style="background:#080d1a;border:1px solid rgba(56,189,248,0.28);border-radius:10px;padding:6px 10px;display:flex;align-items:center;gap:10px;">
+                <span style="color:#94a3b8;font-size:0.74rem;font-weight:900;line-height:1.2;text-align:right;">Lab Speed<br>Multiplier:</span>
+                <div style="display:flex;align-items:stretch;gap:5px;">
+                    ${offBtnHtml}
+                    <div style="display:flex;flex-direction:column;gap:4px;">
+                        <div style="display:flex;gap:4px;">${boostRow1Html}</div>
+                        <div style="display:flex;gap:4px;">${boostRow2Html}</div>
                     </div>
                 </div>
-                <input type="text" value="${window.__LP_QUERY || ''}" oninput="window.setLabPrioQuery(this.value)" placeholder="Filter labs..." style="background:#080d1a;border:1.5px solid rgba(56,189,248,0.3);border-radius:8px;padding:7px 11px;color:#ffffff;font-size:0.76rem;font-weight:700;min-width:165px;outline:none;">
             </div>
         </div>
         <div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px;flex-shrink:0;">${top5Html}</div>
