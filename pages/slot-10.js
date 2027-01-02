@@ -305,6 +305,7 @@ window.TOWER_PAGES.slot10 = function renderLabPriorityPage({ fullData, raw, svgs
     const offBtnHtml = `<button type="button" onclick="window.setLabPrioCellMult(1)" title="No Cell Boost (1x)" style="background:${offActive ? 'rgba(56,189,248,0.22)' : '#0f172a'};border:1.5px solid ${offActive ? '#38bdf8' : 'rgba(148,163,184,0.25)'};color:${offActive ? '#ffffff' : '#94a3b8'};border-radius:6px;width:28px;align-self:stretch;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:Consolas,monospace;font-size:0.68rem;font-weight:900;line-height:1.1;cursor:pointer;"><span>O</span><span>F</span><span>F</span></button>`;
     const boostRow1Html = [1.5, 2, 3, 4].map(renderBoostBtn).join('');
     const boostRow2Html = [5, 6, 7, 8].map(renderBoostBtn).join('');
+    const totalDiscPctStr = ((1 - coinCostMult) * 100).toFixed(1);
 
     return `<div style="background:linear-gradient(180deg,rgba(15,23,42,0.92),rgba(11,18,34,0.94));border:1px solid rgba(56,189,248,0.35);border-top:3px solid #38bdf8;border-radius:18px;padding:clamp(18px,2.4vw,26px);box-shadow:0 22px 55px rgba(0,0,0,0.65);display:flex;flex-direction:column;gap:12px;">
         <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;padding-bottom:12px;border-bottom:1px solid rgba(148,163,184,0.14);flex-shrink:0;text-align:left;">
