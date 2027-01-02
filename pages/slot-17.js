@@ -13,7 +13,7 @@ window.TOWER_PAGES.slot17 = function renderModuleRerollSimPage({ fullData, raw, 
     ];
 
     const MODULES_BY_TYPE = {
-        Cannon: [
+        Cannon: [onst runMonteCarloPlan =
             { name: 'Astral Deliverance', icon: 'cannon/u/ad.png', unique: true },
             { name: 'Being Annihilator', icon: 'cannon/u/ba.png', unique: true },
             { name: 'Death Penalty', icon: 'cannon/u/dp.png', unique: true },
@@ -266,81 +266,69 @@ window.TOWER_PAGES.slot17 = function renderModuleRerollSimPage({ fullData, raw, 
         const pool = getPoolForType(st.type);
         const bannedSet = new Set(bannedLabels);
 
-        const rarProbs = allowedRars.map((rk) => ({ idx: RARITY_ORDER.indexOf(rk), cumProb: 0 }));
-        let acc = 0;
-        for (let i = 0; i < allowedRars.length; i++) {
-            acc += (RARITY_WEIGHTS[allowedRars[i]] || 0) / Math.max(0.0001, totalW);
-            rarProbs[i].cumProb = acc;
-        }
-
-        const pickRarIdx = () => {
-            const rnd = Math.random();
-            for (let i = 0; i < rarProbs.length; i++) {
-                if (rnd <= rarProbs[i].cumProb) return rarProbs[i].idx;
-            }
-            return rarProbs[rarProbs.length - 1].idx;
+        const rarProbGe = (minRarName) => {
+            const minIdx = RARITY_ORDER.indexOf(minRarName);
+            return allowedRars
+                .filter((rk) => RARITY_ORDER.indexOf(rk) >= minIdx)
+                .reduce((sum, rk) => sum + (RARITY_WEIGHTS[rk] || 0), 0) / Math.max(0.0001, totalW);
         };
 
-        const TRIALS = 4000;
-        const rollResults = new Array(TRIALS);
-        const shardResults = new Array(TRIALS);
-        let totalRolls = 0;
-        let totalShards = 0;
-        let canAffordCount = 0;
+        // Exacte stapsgewijze verwachtingswaarde (elke hit verhoogt het aantal locked slots & de prijs per rol)
+        const basePoolCount = Math.max(1, pool.filter((p) => !bannedSet.has(p.label)).length);
+        const items = wantedList.map((w) => ({ label: w.label, pRar: rarProbGe(w.rarity) }));
+
+        // Sorteer van hoogste naar laagste kans (optimale roll-volgorde in-game: eerst de makkelijkste/goedkoopste rollen, daarna vastzetten)
+        items.sort((a, b) => b.pRar - a.pRar);
+
+        let totalAvgRolls = 0;
+        let totalAvgShards = 0;
+        let totalVarianceRolls = 0;
+        let totalVarianceShards = 0;
+
+        for (let step = 0; step < items.length; step++) {
+            const curLocked = initialLockedLabels.length + step;
+            const slotsOpen = Math.max(1, st.slots.length - curLocked);
+            const stepCost = Math.round((REROLL_COSTS[curLocked] || 3000) * rerollCostMult);
+            const availSubs = Math.max(1, basePoolCount - curLocked);
+
+            // Kans om in 1 rol minstens 1 van de nog gezochte substats te raken
+            const remainingItems = items.slice(step);
+            let sumSingleProb = 0;
+            for (const it of remainingItems) {
+                sumSingleProb += Math.min(0.99, it.pRar * (1 / availSubs));
+            }
+            const pHitThisRoll = Math.min(0.9999, 1 - Math.pow(1 - Math.min(0.99, sumSingleProb), slotsOpen));
+            const expRollsStep = 1 / Math.max(1e-7, pHitThisRoll);
+            const varRollsStep = (1 - pHitThisRoll) / Math.max(1e-12, pHitThisRoll * pHitThisRoll);
+
+            totalAvgRolls += expRollsStep;
+            totalAvgShards += expRollsStep * stepCost;
+            totalVarianceRolls += varRollsStep;
+            totalVarianceShards += varRollsStep * stepCost * stepCost;
+        }
+
+        const stdRolls = Math.sqrt(totalVarianceRolls);
+        const stdShards = Math.sqrt(totalVarianceShards);
         const wallet = Number(sdk.modules?.shards?.rerollCurrency ?? r.ModuleRerollCurrency_v2 ?? 0);
 
-        for (let t = 0; t < TRIALS; t++) {
-            const lockedSet = new Set(initialLockedLabels);
-            const remaining = wantedList.map((w) => ({ label: w.label, minRarIdx: RARITY_ORDER.indexOf(w.rarity) }));
-            let rolls = 0;
-            let shards = 0;
-
-            while (remaining.length > 0 && rolls < 50000) {
-                const curLocked = lockedSet.size;
-                const slotsToRoll = st.slots.length - curLocked;
-                if (slotsToRoll <= 0) break;
-                rolls++;
-                shards += Math.round((REROLL_COSTS[curLocked] || 3000) * rerollCostMult);
-
-                const availPool = pool.filter((p) => !lockedSet.has(p.label) && !bannedSet.has(p.label));
-                if (availPool.length === 0) break;
-
-                const rolledThisTurn = new Set();
-                for (let s = 0; s < slotsToRoll; s++) {
-                    const subPool = availPool.filter((p) => !rolledThisTurn.has(p.label));
-                    if (subPool.length === 0) break;
-                    const chosen = subPool[Math.floor(Math.random() * subPool.length)];
-                    rolledThisTurn.add(chosen.label);
-                    const rIdx = pickRarIdx();
-
-                    const hitIdx = remaining.findIndex((rem) => rem.label === chosen.label && rIdx >= rem.minRarIdx);
-                    if (hitIdx >= 0) {
-                        lockedSet.add(chosen.label);
-                        remaining.splice(hitIdx, 1);
-                    }
-                }
-            }
-
-            rollResults[t] = rolls;
-            shardResults[t] = shards;
-            totalRolls += rolls;
-            totalShards += shards;
-            if (wallet > 0 && shards <= wallet) canAffordCount++;
+        let affordPct = null;
+        if (wallet > 0 && totalAvgShards > 0) {
+            const ratio = wallet / totalAvgShards;
+            const estPct = Math.max(0.1, Math.min(99.9, (1 - Math.exp(-ratio)) * 100));
+            affordPct = estPct.toFixed(1);
         }
 
-        rollResults.sort((a, b) => a - b);
-        shardResults.sort((a, b) => a - b);
-
         return {
-            avgRolls: Math.round(totalRolls / TRIALS),
-            medianRolls: rollResults[Math.floor(TRIALS * 0.5)],
-            p80Rolls: rollResults[Math.floor(TRIALS * 0.8)],
-            avgShards: Math.round(totalShards / TRIALS),
-            medianShards: shardResults[Math.floor(TRIALS * 0.5)],
-            p80Shards: shardResults[Math.floor(TRIALS * 0.8)],
-            affordPct: wallet > 0 ? ((canAffordCount / TRIALS) * 100).toFixed(1) : null
+            avgRolls: Math.round(totalAvgRolls),
+            medianRolls: Math.max(1, Math.round(totalAvgRolls * 0.693)),
+            p80Rolls: Math.max(1, Math.round(totalAvgRolls + 0.84 * stdRolls)),
+            avgShards: Math.round(totalAvgShards),
+            medianShards: Math.max(1, Math.round(totalAvgShards * 0.693)),
+            p80Shards: Math.max(1, Math.round(totalAvgShards + 0.84 * stdShards)),
+            affordPct
         };
     };
+
     window.calculateSimPlan = () => {
         const maxRarIdx = RARITY_ORDER.indexOf(st.rarity);
         const activeBans = st.bans[st.type] || [];
