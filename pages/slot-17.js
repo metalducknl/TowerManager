@@ -67,9 +67,11 @@ window.TOWER_PAGES.slot17 = function renderModuleRerollSimPage({ fullData, raw, 
             { name: 'Magnetic Hook', icon: 'core/u/mh.png', unique: true },
             { name: 'Temporal Beacon', icon: 'core/u/tb.png', unique: true },
             { name: 'Eon Mind', icon: 'core/nu/nu_em.png', unique: false },
-            { name: 'Galactic Lens', icon: 'core/nu/nu_gl.png', unique: false },
+            { name: 'Galacton', icon: 'core/nu/nu_gl.png', unique: false },
             { name: 'Matrix Sim', icon: 'core/nu/nu_ms.png', unique: false },
-            { name: 'Electron Matrix', icon: 'core/nu/nu_ec.png', unique: false },
+            { name: 'Electron Conduit', icon: 'core/nu/nu_ec.png', unique: false },
+            { name: 'Micro Conduit', icon: 'core/nu/nu_mc.png', unique: false }
+
             { name: 'Micro Matrix', icon: 'core/nu/nu_mc.png', unique: false }
         ]
     };
@@ -114,6 +116,16 @@ window.TOWER_PAGES.slot17 = function renderModuleRerollSimPage({ fullData, raw, 
         const found = labsList.find((l) => l && /ban/i.test(`${l.slug || ''} ${l.displayName || ''}`) && new RegExp(kw, 'i').test(`${l.slug || ''} ${l.displayName || ''}`));
         return Math.max(0, Number(found?.level) || 0);
     };
+
+    const getModImgUrl = (relPath) => getAssetUrl(`modules/${relPath}`);
+    const getRarityBgUrl = (modType, rarityLabel) => {
+        const cat = String(modType || 'cannon').toLowerCase();
+        const clean = String(rarityLabel || 'Common').trim().toLowerCase();
+        if (clean.startsWith('ancestral')) return getAssetUrl(`modules/${cat}/bg/bg_ancestral.png`);
+        const base = clean.replace('+', '').trim() || 'common';
+        return getAssetUrl(`modules/${cat}/bg/bg_${base}.png`);
+    };
+
 
     let rerollDiscPct = 0;
     for (const l of labsList) {
@@ -311,7 +323,8 @@ window.TOWER_PAGES.slot17 = function renderModuleRerollSimPage({ fullData, raw, 
 
     const pool = getPoolForType(st.type);
     const chosenModObj = (MODULES_BY_TYPE[st.type] || []).find((m) => m.name === st.moduleName) || MODULES_BY_TYPE[st.type]?.[0] || { name: st.type, icon: 'currencies/cannon_shard_icon.png', unique: true };
-    const chosenModImg = getAssetUrl(chosenModObj.icon);
+    const chosenModImg = getModImgUrl(chosenModObj.icon);
+    const chosenBgImg = getRarityBgUrl(st.type, st.rarity);
     const maxCap = RARITY_CAPS[st.rarity] || 200;
     const slotCount = getSlotCountForLevel(st.level);
     const lockedCount = st.slots.filter((s) => s.locked).length;
@@ -350,12 +363,16 @@ window.TOWER_PAGES.slot17 = function renderModuleRerollSimPage({ fullData, raw, 
 
     if (st.step === 'module') {
         const modCardsHtml = (MODULES_BY_TYPE[st.type] || []).map((m) => {
-            const imgUrl = getAssetUrl(m.icon);
-            const borderCol = m.unique ? 'rgba(192,132,252,0.45)' : 'rgba(56,189,248,0.28)';
+            const imgUrl = getModImgUrl(m.icon);
+            const bgUrl = getRarityBgUrl(st.type, m.unique ? 'Epic' : 'Rare');
+            const borderCol = m.unique ? 'rgba(192,132,252,0.5)' : 'rgba(56,189,248,0.32)';
             return `<button type="button" onclick="window.pickSimModule('${m.name.replace(/'/g, "\\'")}')" style="background:#0f172a;border:1.5px solid ${borderCol};border-radius:13px;padding:14px 10px;display:flex;flex-direction:column;align-items:center;gap:9px;cursor:pointer;text-align:center;">
-                <img src="${imgUrl}" alt="${m.name}" style="width:58px;height:58px;object-fit:contain;" onerror="this.style.display='none'">
+                <div style="position:relative;width:68px;height:68px;display:flex;align-items:center;justify-content:center;">
+                    <img src="${bgUrl}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;" onerror="this.style.display='none'">
+                    <img src="${imgUrl}" alt="${m.name}" style="position:relative;width:54px;height:54px;object-fit:contain;z-index:1;" onerror="this.style.display='none'">
+                </div>
                 <div style="color:#ffffff;font-size:0.82rem;font-weight:900;line-height:1.2;">${m.name}</div>
-                <span style="font-family:Consolas,monospace;font-size:0.62rem;font-weight:900;color:${m.unique ? '#c084fc' : '#94a3b8'};">${m.unique ? 'UNIQUE' : 'STANDARD'}</span>
+                <span style="font-family:Consolas,monospace;font-size:0.62rem;font-weight:900;color:${m.unique ? '#c084fc' : '#38bdf8'};">${m.unique ? 'UNIQUE' : 'STANDARD'}</span>
             </button>`;
         }).join('');
 
@@ -373,6 +390,7 @@ window.TOWER_PAGES.slot17 = function renderModuleRerollSimPage({ fullData, raw, 
             </div>
         </div>`;
     }
+
     if (st.step === 'config') {
         const availableRarsForMod = chosenModObj.unique ? RARITY_ORDER.slice(2) : RARITY_ORDER;
         if (!availableRarsForMod.includes(st.rarity)) st.rarity = availableRarsForMod[0];
@@ -399,7 +417,10 @@ window.TOWER_PAGES.slot17 = function renderModuleRerollSimPage({ fullData, raw, 
             </div>
             <div style="flex:1;min-height:0;overflow-y:auto;display:grid;grid-template-columns:230px 1fr;gap:16px;align-items:start;text-align:left;">
                 <div style="background:#0f172a;border:2px solid ${rarColor};border-radius:16px;padding:20px 14px;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;">
-                    <img src="${chosenModImg}" alt="${chosenModObj.name}" style="width:84px;height:84px;object-fit:contain;" onerror="this.style.display='none'">
+                    <div style="position:relative;width:104px;height:104px;display:flex;align-items:center;justify-content:center;">
+                        <img src="${chosenBgImg}" alt="${st.rarity}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;" onerror="this.style.display='none'">
+                        <img src="${chosenModImg}" alt="${chosenModObj.name}" style="position:relative;width:82px;height:82px;object-fit:contain;z-index:1;" onerror="this.style.display='none'">
+                    </div>
                     <div style="color:#ffffff;font-size:1.05rem;font-weight:900;">${chosenModObj.name}</div>
                     <div style="color:${rarColor};font-family:Consolas,monospace;font-size:0.84rem;font-weight:900;">${st.rarity} &bull; Lv.${st.level}</div>
                     <div style="background:#080d1a;border:1px solid rgba(56,189,248,0.3);border-radius:8px;padding:5px 12px;color:#38bdf8;font-family:Consolas,monospace;font-size:0.78rem;font-weight:900;">${slotCount} Substat Slots</div>
