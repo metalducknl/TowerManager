@@ -170,10 +170,13 @@ async function decodeWithSdk(rawJsonStr) {
                 const nextRow = (entry && Array.isArray(entry.levels) && curLv < maxLvl) ? entry.levels[curLv] : null;
                 const slugStr = String(r.slug || entry?.slug || '');
 
+                const dispName = String(r.displayName || entry?.name || '').trim();
                 let milestoneOk = true;
-                if (slugStr && typeof data.isLabUnlockedByTierPersonalBests === 'function') {
-                    milestoneOk = Boolean(data.isLabUnlockedByTierPersonalBests(slugStr, bestWavesByTier));
+                if (typeof data.isLabUnlockedByTierPersonalBests === 'function') {
+                    const canonKey = Object.keys(data.LAB_UNLOCKS || {}).find((k) => k.toLowerCase() === dispName.toLowerCase()) || dispName || slugStr;
+                    if (canonKey) milestoneOk = Boolean(data.isLabUnlockedByTierPersonalBests(canonKey, bestWavesByTier));
                 }
+
                 let prereqOk = true;
                 if (/^wall_/.test(slugStr) && !hasWallUnlocked) prereqOk = false;
                 if (/chain_lightning|shock_/.test(slugStr) && !unlockedUwKeys.has('chain_lightning')) prereqOk = false;
