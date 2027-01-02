@@ -38,29 +38,51 @@ window.TOWER_PAGES.slot10 = function renderLabPriorityPage({ fullData, raw, svgs
         }
     }
 
-    const runs = (Array.isArray(sdk.runs) ? sdk.runs : []).filter((run) => run && !run.isTournament && Number(run.tier) >= 1);
-    const tierCounts = new Map();
-    for (const run of runs) {
+    const eqMods = Array.isArray(sdk.modules?.equipped) ? sdk.modules.equipped.filter((m) => m && m.infoIndex !== null) : [];
+    const avgModLevel = eqMods.length > 0 ? eqMods.reduce((sum, m) => sum + (Number(m.level) || 1), 0) / eqMods.length : 0;
+    const eqCards = Array.isArray(sdk.cards?.equippedCards) ? sdk.cards.equippedCards : [];
+    const enhSpent = Number(sdk.workshop?.meta?.totalCoinsSpentEnhancements) || 0;
+
+    const allNormalRuns = (Array.isArray(sdk.runs) ? sdk.runs : []).filter((run) => run && !run.isTournament && Number(run.tier) >= 1);
+    const farmRuns = allNormalRuns.filter((run) => {
+        const w = Number(run.wave ?? run.highestWave ?? 0);
+        const rt = Number(run.realTime) || 0;
+        return w >= 1500 || rt >= 3600;
+    });
+
+    const sourceRuns = farmRuns.length > 0 ? farmRuns : allNormalRuns.filter((run) => Number(run.wave ?? run.highestWave ?? 0) >= 500);
+    const tierStats = new Map();
+    for (const run of sourceRuns) {
         const t = Number(run.tier);
         const w = Number(run.wave ?? run.highestWave ?? 0);
-        const cur = tierCounts.get(t) || { count: 0, totalWave: 0 };
+        const cur = tierStats.get(t) || { count: 0, totalWave: 0, maxWave: 0 };
         cur.count += 1;
         cur.totalWave += w;
-        tierCounts.set(t, cur);
+        if (w > cur.maxWave) cur.maxWave = w;
+        tierStats.set(t, cur);
     }
 
-    let farmTier = Math.max(1, Number(r.CurrentTier) || highestPushTier);
+    let farmTier = 1;
+    for (let t = 1; t < hwArr.length; t++) {
+        if ((Number(hwArr[t]) || 0) >= 4500) farmTier = t;
+    }
     let avgFarmWave = Number(hwArr[farmTier]) || 0;
-    if (tierCounts.size > 0) {
-        let bestCount = -1;
-        for (const [t, info] of tierCounts.entries()) {
-            if (info.count > bestCount) {
-                bestCount = info.count;
+
+    if (tierStats.size > 0) {
+        let bestScore = -1;
+        for (const [t, info] of tierStats.entries()) {
+            const meanW = info.totalWave / info.count;
+            const score = info.count * 10000 + meanW;
+            if (score > bestScore && meanW >= 1500) {
+                bestScore = score;
                 farmTier = t;
-                avgFarmWave = info.totalWave > 0 ? Math.round(info.totalWave / info.count) : (Number(hwArr[t]) || 0);
+                const pb = Number(hwArr[t]) || info.maxWave;
+                const loadoutFactor = Math.min(1.0, 0.88 + (avgModLevel / 1000) + (enhSpent > 0 ? 0.04 : 0) + (eqCards.length >= 15 ? 0.02 : 0));
+                avgFarmWave = Math.round(Math.max(meanW, pb * loadoutFactor));
             }
         }
     }
+
     const nextPushTier = Math.min(24, highestPushTier + (highestPushWave >= 100 ? 1 : 0));
     const facesFleets = highestPushTier >= 14 || farmTier >= 14;
     const deepFarming = avgFarmWave >= 4500;
