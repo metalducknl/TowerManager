@@ -278,6 +278,7 @@ async function decodeWithSdk(rawJsonStr) {
             modules,
             assistCaps: safeCall(save.readIdsAssistCaps, rawParsed) || safeCall(save.readIdsAssistCaps, parsed),
             cards,
+            substatCatalog: data.MODULE_SUBSTAT_CANONICAL_DATA || null,
             ultimateWeapons: uws,
             bots: safeCall(save.readBotsFromSaveRoot, parsed),
             botSynchronicity: safeCall(save.readBotSynchronicityFromSaveRoot, parsed),
