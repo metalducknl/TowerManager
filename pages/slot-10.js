@@ -119,7 +119,7 @@ window.TOWER_PAGES.slot10 = function renderLabPriorityPage({ fullData, raw, svgs
 
     const getLab = (re) => labsList.find((l) => l && re.test(`${l.slug || ''} ${l.displayName || ''}`)) || null;
     const labSpeedLv = Number(getLab(/^(lab_speed|lab speed|labs speed)$/i)?.level) || 0;
-    const labDiscLv = Number(getLab(/^(lab_coin_discount|lab coin discount)$/i)?.level) || 0;
+    const labDiscLv = Number(getLab(/^(labs?_coin_discount|labs? coin discount)$/i)?.level) || 0;
 
     let relicLabSpeedPct = 0;
     const relicsArr = Array.isArray(sdk.relics?.relics) ? sdk.relics.relics : [];
