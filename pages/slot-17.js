@@ -71,8 +71,6 @@ window.TOWER_PAGES.slot17 = function renderModuleRerollSimPage({ fullData, raw, 
             { name: 'Matrix Sim', icon: 'core/nu/nu_ms.png', unique: false },
             { name: 'Electron Conduit', icon: 'core/nu/nu_ec.png', unique: false },
             { name: 'Micro Conduit', icon: 'core/nu/nu_mc.png', unique: false }
-
-            { name: 'Micro Matrix', icon: 'core/nu/nu_mc.png', unique: false }
         ]
     };
     const RARITY_ORDER = ['Common', 'Rare', 'Epic', 'Legendary', 'Mythic', 'Ancestral'];
@@ -111,12 +109,6 @@ window.TOWER_PAGES.slot17 = function renderModuleRerollSimPage({ fullData, raw, 
     };
 
     const getAssetUrl = (relPath) => (typeof resolveAssetPath === 'function' ? resolveAssetPath(relPath) : `assets/${relPath}`);
-    const getBanCapForType = (modType) => {
-        const kw = modType.toLowerCase();
-        const found = labsList.find((l) => l && /ban/i.test(`${l.slug || ''} ${l.displayName || ''}`) && new RegExp(kw, 'i').test(`${l.slug || ''} ${l.displayName || ''}`));
-        return Math.max(0, Number(found?.level) || 0);
-    };
-
     const getModImgUrl = (relPath) => getAssetUrl(`modules/${relPath}`);
     const getRarityBgUrl = (modType, rarityLabel) => {
         const cat = String(modType || 'cannon').toLowerCase();
@@ -125,7 +117,11 @@ window.TOWER_PAGES.slot17 = function renderModuleRerollSimPage({ fullData, raw, 
         const base = clean.replace('+', '').trim() || 'common';
         return getAssetUrl(`modules/${cat}/bg/bg_${base}.png`);
     };
-
+    const getBanCapForType = (modType) => {
+        const kw = modType.toLowerCase();
+        const found = labsList.find((l) => l && /ban/i.test(`${l.slug || ''} ${l.displayName || ''}`) && new RegExp(kw, 'i').test(`${l.slug || ''} ${l.displayName || ''}`));
+        return Math.max(0, Number(found?.level) || 0);
+    };
 
     let rerollDiscPct = 0;
     for (const l of labsList) {
@@ -322,7 +318,7 @@ window.TOWER_PAGES.slot17 = function renderModuleRerollSimPage({ fullData, raw, 
     };
 
     const pool = getPoolForType(st.type);
-    const chosenModObj = (MODULES_BY_TYPE[st.type] || []).find((m) => m.name === st.moduleName) || MODULES_BY_TYPE[st.type]?.[0] || { name: st.type, icon: 'currencies/cannon_shard_icon.png', unique: true };
+    const chosenModObj = (MODULES_BY_TYPE[st.type] || []).find((m) => m.name === st.moduleName) || MODULES_BY_TYPE[st.type]?.[0] || { name: st.type, icon: 'cannon/u/ad.png', unique: true };
     const chosenModImg = getModImgUrl(chosenModObj.icon);
     const chosenBgImg = getRarityBgUrl(st.type, st.rarity);
     const maxCap = RARITY_CAPS[st.rarity] || 200;
@@ -390,7 +386,6 @@ window.TOWER_PAGES.slot17 = function renderModuleRerollSimPage({ fullData, raw, 
             </div>
         </div>`;
     }
-
     if (st.step === 'config') {
         const availableRarsForMod = chosenModObj.unique ? RARITY_ORDER.slice(2) : RARITY_ORDER;
         if (!availableRarsForMod.includes(st.rarity)) st.rarity = availableRarsForMod[0];
@@ -524,7 +519,7 @@ window.TOWER_PAGES.slot17 = function renderModuleRerollSimPage({ fullData, raw, 
 
     return `<div style="background:linear-gradient(180deg,rgba(15,23,42,0.92),rgba(11,18,34,0.94));border:1px solid rgba(56,189,248,0.35);border-top:3px solid #38bdf8;border-radius:18px;padding:clamp(18px,2.4vw,26px);box-shadow:0 22px 55px rgba(0,0,0,0.65);display:flex;flex-direction:column;gap:12px;">
         <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;padding-bottom:12px;border-bottom:1px solid rgba(148,163,184,0.14);flex-shrink:0;text-align:left;">
-            <div style="display:flex;align-items:center;gap:12px;"><button type="button" onclick="window.setSimStep('config')" style="background:#0f172a;border:1.5px solid #38bdf8;color:#38bdf8;border-radius:9px;padding:7px 12px;font-size:0.78rem;font-weight:900;cursor:pointer;">&larr; Setup</button><img src="${chosenModImg}" alt="${chosenModObj.name}" style="width:42px;height:42px;object-fit:contain;" onerror="this.style.display='none'"><div><div style="color:#38bdf8;font-size:0.7rem;font-weight:800;letter-spacing:1.3px;text-transform:uppercase;">${chosenModObj.name} &bull; ${st.rarity} &bull; Lv.${st.level} (${slotCount} Slots)</div><h2 style="color:#ffffff;font-size:1.4rem;font-weight:900;margin:0;">Substats, Odds &amp; Reroll Cost</h2></div></div>
+            <div style="display:flex;align-items:center;gap:12px;"><button type="button" onclick="window.setSimStep('config')" style="background:#0f172a;border:1.5px solid #38bdf8;color:#38bdf8;border-radius:9px;padding:7px 12px;font-size:0.78rem;font-weight:900;cursor:pointer;">&larr; Setup</button><div style="position:relative;width:44px;height:44px;display:flex;align-items:center;justify-content:center;"><img src="${chosenBgImg}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;" onerror="this.style.display='none'"><img src="${chosenModImg}" alt="${chosenModObj.name}" style="position:relative;width:36px;height:36px;object-fit:contain;z-index:1;" onerror="this.style.display='none'"></div><div><div style="color:#38bdf8;font-size:0.7rem;font-weight:800;letter-spacing:1.3px;text-transform:uppercase;">${chosenModObj.name} &bull; ${st.rarity} &bull; Lv.${st.level} (${slotCount} Slots)</div><h2 style="color:#ffffff;font-size:1.4rem;font-weight:900;margin:0;">Substats, Odds &amp; Reroll Cost</h2></div></div>
             <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-family:Consolas,monospace;font-size:0.76rem;font-weight:900;"><span style="background:#0f172a;border:1px solid rgba(56,189,248,0.32);color:#cbd5e1;padding:6px 11px;border-radius:8px;">Your Shards: <strong style="color:#38bdf8;">${userShardsStr}</strong></span><span style="background:#0f172a;border:1px solid rgba(56,189,248,0.32);color:#cbd5e1;padding:6px 11px;border-radius:8px;">Cost / Roll: <strong style="color:#38bdf8;">${finalCostPerRoll.toLocaleString()}</strong>${rerollDiscPct > 0 ? ` (-${rerollDiscPct.toFixed(0)}%)` : ''}</span></div>
         </div>
         <div style="flex:1;min-height:0;overflow-y:auto;padding-right:6px;display:grid;grid-template-columns:1.35fr 1fr;gap:12px;">${leftColHtml}${rightColHtml}</div>
