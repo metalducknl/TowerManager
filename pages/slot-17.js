@@ -148,9 +148,7 @@ window.TOWER_PAGES.slot17 = function renderModuleRerollSimPage({ fullData, raw, 
             slots: [],
             bans: { Cannon: [], Armor: [], Generator: [], Core: [] },
             initializedBans: false,
-            shardsSpent: 0,
-            rollsDone: 0,
-            lastLog: 'Configure your desired substats below or lock the ones you already own.'
+            calcResult: null
         };
     }
     const st = window.__RS_STATE;
@@ -186,8 +184,7 @@ window.TOWER_PAGES.slot17 = function renderModuleRerollSimPage({ fullData, raw, 
         const firstMod = MODULES_BY_TYPE[newType]?.[0];
         st.moduleName = firstMod ? firstMod.name : newType;
         st.slots = [];
-        st.shardsSpent = 0;
-        st.rollsDone = 0;
+        st.calcResult = null;
         st.step = 'module';
         syncSlotsArray();
         rerenderSim();
@@ -196,9 +193,8 @@ window.TOWER_PAGES.slot17 = function renderModuleRerollSimPage({ fullData, raw, 
     window.pickSimModule = (modName) => {
         st.moduleName = modName;
         const modObj = (MODULES_BY_TYPE[st.type] || []).find((m) => m.name === modName);
-        if (modObj?.unique && RARITY_ORDER.indexOf(st.rarity) < 2) {
-            st.rarity = 'Epic';
-        }
+        if (modObj?.unique && RARITY_ORDER.indexOf(st.rarity) < 2) st.rarity = 'Epic';
+        st.calcResult = null;
         st.step = 'config';
         syncSlotsArray();
         rerenderSim();
@@ -210,6 +206,7 @@ window.TOWER_PAGES.slot17 = function renderModuleRerollSimPage({ fullData, raw, 
         if (st.level > maxCap) st.level = maxCap;
         const maxIdx = RARITY_ORDER.indexOf(newRar);
         st.slots.forEach((s) => { if (RARITY_ORDER.indexOf(s.rarity) > maxIdx) s.rarity = newRar; });
+        st.calcResult = null;
         syncSlotsArray();
         rerenderSim();
     };
@@ -217,6 +214,7 @@ window.TOWER_PAGES.slot17 = function renderModuleRerollSimPage({ fullData, raw, 
     window.setSimLevel = (newLv) => {
         const maxCap = RARITY_CAPS[st.rarity] || 200;
         st.level = Math.max(1, Math.min(maxCap, Number(newLv) || 1));
+        st.calcResult = null;
         syncSlotsArray();
         rerenderSim();
     };
@@ -224,13 +222,10 @@ window.TOWER_PAGES.slot17 = function renderModuleRerollSimPage({ fullData, raw, 
         const s = st.slots[slotIdx];
         if (!s) return;
         const lockedCount = st.slots.filter((x) => x.locked).length;
-        if (!s.locked && lockedCount >= st.slots.length - 1) {
-            st.lastLog = 'At least 1 substat slot must remain unlocked to reroll.';
-            rerenderSim();
-            return;
-        }
+        if (!s.locked && lockedCount >= st.slots.length - 1) return;
         s.locked = !s.locked;
         if (s.locked) s.active = false;
+        st.calcResult = null;
         rerenderSim();
     };
 
@@ -238,15 +233,16 @@ window.TOWER_PAGES.slot17 = function renderModuleRerollSimPage({ fullData, raw, 
         const s = st.slots[slotIdx];
         if (!s || s.locked) return;
         s.active = !s.active;
+        st.calcResult = null;
         rerenderSim();
     };
 
     window.setSimSlotSubstat = (slotIdx, newLabel) => {
-        if (st.slots[slotIdx]) { st.slots[slotIdx].label = newLabel; rerenderSim(); }
+        if (st.slots[slotIdx]) { st.slots[slotIdx].label = newLabel; st.calcResult = null; rerenderSim(); }
     };
 
     window.setSimSlotRarity = (slotIdx, newRar) => {
-        if (st.slots[slotIdx]) { st.slots[slotIdx].rarity = newRar; rerenderSim(); }
+        if (st.slots[slotIdx]) { st.slots[slotIdx].rarity = newRar; st.calcResult = null; rerenderSim(); }
     };
 
     window.toggleSimBan = (subLabel) => {
@@ -256,64 +252,109 @@ window.TOWER_PAGES.slot17 = function renderModuleRerollSimPage({ fullData, raw, 
         if (existsIdx >= 0) {
             curBans.splice(existsIdx, 1);
         } else {
-            if (curBans.length >= maxBans) {
-                st.lastLog = `Ban cap reached (${curBans.length}/${maxBans} from ${st.type} Substat Bans lab).`;
-                rerenderSim();
-                return;
-            }
+            if (curBans.length >= maxBans) return;
             curBans.push(subLabel);
         }
         st.bans[st.type] = curBans;
+        st.calcResult = null;
         rerenderSim();
     };
-
-    window.resetSimCounter = () => {
-        st.shardsSpent = 0;
-        st.rollsDone = 0;
-        st.lastLog = 'Reset simulator counters.';
-        rerenderSim();
-    };
-    const rollOneStep = () => {
-        const maxRarIdx = RARITY_ORDER.indexOf(st.rarity);
+    const runMonteCarloPlan = (wantedList, initialLockedLabels, bannedLabels, maxRarIdx, openSlotCount) => {
+        if (!wantedList.length || openSlotCount <= 0) return null;
         const allowedRars = RARITY_ORDER.slice(0, maxRarIdx + 1);
-        const totalWeight = allowedRars.reduce((sum, rk) => sum + (RARITY_WEIGHTS[rk] || 0), 0);
+        const totalW = allowedRars.reduce((sum, rk) => sum + (RARITY_WEIGHTS[rk] || 0), 0);
+        const pool = getPoolForType(st.type);
+        const bannedSet = new Set(bannedLabels);
 
-        const pickRarity = () => {
-            let rnd = Math.random() * totalWeight;
-            for (const rk of allowedRars) {
-                rnd -= (RARITY_WEIGHTS[rk] || 0);
-                if (rnd <= 0) return rk;
+        const rarProbs = allowedRars.map((rk) => ({ idx: RARITY_ORDER.indexOf(rk), cumProb: 0 }));
+        let acc = 0;
+        for (let i = 0; i < allowedRars.length; i++) {
+            acc += (RARITY_WEIGHTS[allowedRars[i]] || 0) / Math.max(0.0001, totalW);
+            rarProbs[i].cumProb = acc;
+        }
+
+        const pickRarIdx = () => {
+            const rnd = Math.random();
+            for (let i = 0; i < rarProbs.length; i++) {
+                if (rnd <= rarProbs[i].cumProb) return rarProbs[i].idx;
             }
-            return allowedRars[allowedRars.length - 1];
+            return rarProbs[rarProbs.length - 1].idx;
         };
 
-        const pool = getPoolForType(st.type);
-        const bannedSet = new Set(st.bans[st.type] || []);
-        const usedSet = new Set(st.slots.filter((s) => s.locked).map((s) => s.label));
+        const TRIALS = 4000;
+        const rollResults = new Array(TRIALS);
+        const shardResults = new Array(TRIALS);
+        let totalRolls = 0;
+        let totalShards = 0;
+        let canAffordCount = 0;
+        const wallet = Number(sdk.modules?.shards?.rerollCurrency ?? r.ModuleRerollCurrency_v2 ?? 0);
 
-        for (let i = 0; i < st.slots.length; i++) {
-            if (st.slots[i].locked) continue;
-            const rolledRar = pickRarity();
-            const eligible = pool.filter((p) => !usedSet.has(p.label) && !bannedSet.has(p.label) && p.availableRarities.includes(rolledRar));
-            const fallbackPool = eligible.length > 0 ? eligible : pool.filter((p) => !usedSet.has(p.label) && !bannedSet.has(p.label));
-            const chosen = fallbackPool[Math.floor(Math.random() * fallbackPool.length)] || pool[0];
-            st.slots[i] = { ...st.slots[i], label: chosen.label, rarity: rolledRar };
-            usedSet.add(chosen.label);
+        for (let t = 0; t < TRIALS; t++) {
+            const lockedSet = new Set(initialLockedLabels);
+            const remaining = wantedList.map((w) => ({ label: w.label, minRarIdx: RARITY_ORDER.indexOf(w.rarity) }));
+            let rolls = 0;
+            let shards = 0;
+
+            while (remaining.length > 0 && rolls < 50000) {
+                const curLocked = lockedSet.size;
+                const slotsToRoll = st.slots.length - curLocked;
+                if (slotsToRoll <= 0) break;
+                rolls++;
+                shards += Math.round((REROLL_COSTS[curLocked] || 3000) * rerollCostMult);
+
+                const availPool = pool.filter((p) => !lockedSet.has(p.label) && !bannedSet.has(p.label));
+                if (availPool.length === 0) break;
+
+                const rolledThisTurn = new Set();
+                for (let s = 0; s < slotsToRoll; s++) {
+                    const subPool = availPool.filter((p) => !rolledThisTurn.has(p.label));
+                    if (subPool.length === 0) break;
+                    const chosen = subPool[Math.floor(Math.random() * subPool.length)];
+                    rolledThisTurn.add(chosen.label);
+                    const rIdx = pickRarIdx();
+
+                    const hitIdx = remaining.findIndex((rem) => rem.label === chosen.label && rIdx >= rem.minRarIdx);
+                    if (hitIdx >= 0) {
+                        lockedSet.add(chosen.label);
+                        remaining.splice(hitIdx, 1);
+                    }
+                }
+            }
+
+            rollResults[t] = rolls;
+            shardResults[t] = shards;
+            totalRolls += rolls;
+            totalShards += shards;
+            if (wallet > 0 && shards <= wallet) canAffordCount++;
         }
+
+        rollResults.sort((a, b) => a - b);
+        shardResults.sort((a, b) => a - b);
+
+        return {
+            avgRolls: Math.round(totalRolls / TRIALS),
+            medianRolls: rollResults[Math.floor(TRIALS * 0.5)],
+            p80Rolls: rollResults[Math.floor(TRIALS * 0.8)],
+            avgShards: Math.round(totalShards / TRIALS),
+            medianShards: shardResults[Math.floor(TRIALS * 0.5)],
+            p80Shards: shardResults[Math.floor(TRIALS * 0.8)],
+            affordPct: wallet > 0 ? ((canAffordCount / TRIALS) * 100).toFixed(1) : null
+        };
     };
+    window.calculateSimPlan = () => {
+        const maxRarIdx = RARITY_ORDER.indexOf(st.rarity);
+        const activeBans = st.bans[st.type] || [];
+        const lockedLabels = st.slots.filter((s) => s.locked).map((s) => s.label);
+        const wantedList = st.slots.filter((s) => !s.locked && s.active && !activeBans.includes(s.label) && !lockedLabels.includes(s.label));
+        const openSlotCount = Math.max(0, st.slots.length - lockedLabels.length);
 
-    window.runSimReroll = (count) => {
-        const lockedCount = st.slots.filter((s) => s.locked).length;
-        if (lockedCount >= st.slots.length) return;
-        const costPerRoll = Math.round((REROLL_COSTS[lockedCount] || 40) * rerollCostMult);
-        const rolls = Math.max(1, Number(count) || 1);
-
-        for (let step = 0; step < rolls; step++) {
-            rollOneStep();
-            st.shardsSpent += costPerRoll;
-            st.rollsDone += 1;
+        if (wantedList.length === 0) {
+            st.calcResult = { error: 'Mark at least 1 unlocked substat slot as WANTED before calculating.' };
+        } else if (wantedList.length > openSlotCount) {
+            st.calcResult = { error: 'Too many WANTED substats for the number of open slots.' };
+        } else {
+            st.calcResult = runMonteCarloPlan(wantedList, lockedLabels, activeBans, maxRarIdx, openSlotCount);
         }
-        st.lastLog = `Simulated ${rolls.toLocaleString()} roll(s) for ${(rolls * costPerRoll).toLocaleString()} Reroll Shards.`;
         rerenderSim();
     };
 
@@ -321,7 +362,6 @@ window.TOWER_PAGES.slot17 = function renderModuleRerollSimPage({ fullData, raw, 
     const chosenModObj = (MODULES_BY_TYPE[st.type] || []).find((m) => m.name === st.moduleName) || MODULES_BY_TYPE[st.type]?.[0] || { name: st.type, icon: 'cannon/u/ad.png', unique: true };
     const chosenModImg = getModImgUrl(chosenModObj.icon);
     const chosenBgImg = getRarityBgUrl(st.type, st.rarity);
-    const maxCap = RARITY_CAPS[st.rarity] || 200;
     const slotCount = getSlotCountForLevel(st.level);
     const lockedCount = st.slots.filter((s) => s.locked).length;
     const openSlots = Math.max(1, slotCount - lockedCount);
@@ -350,9 +390,7 @@ window.TOWER_PAGES.slot17 = function renderModuleRerollSimPage({ fullData, raw, 
                 <strong style="color:#ffffff;">Module Reroll Planner:</strong> Choose a module category below, pick the exact module you want to roll, and set its <span style="color:#38bdf8;font-weight:800;">Rarity</span> &amp; <span style="color:#38bdf8;font-weight:800;">Level</span>. We automatically apply your <strong style="color:#ffffff;">Substat Ban Labs</strong> and <strong style="color:#ffffff;">Reroll Cost Discounts</strong> from your savegame.
             </div>
             <div style="flex:1;min-height:0;overflow-y:auto;display:flex;align-items:center;justify-content:center;padding:6px;">
-                <div style="display:grid;grid-template-columns:repeat(2,minmax(220px,340px));gap:18px;width:100%;max-width:700px;justify-content:center;">
-                    ${grid2x2Html}
-                </div>
+                <div style="display:grid;grid-template-columns:repeat(2,minmax(220px,340px));gap:18px;width:100%;max-width:700px;justify-content:center;">${grid2x2Html}</div>
             </div>
         </div>`;
     }
@@ -380,9 +418,7 @@ window.TOWER_PAGES.slot17 = function renderModuleRerollSimPage({ fullData, raw, 
                 </div>
             </div>
             <div style="flex:1;min-height:0;overflow-y:auto;padding-right:4px;">
-                <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:11px;">
-                    ${modCardsHtml}
-                </div>
+                <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:11px;">${modCardsHtml}</div>
             </div>
         </div>`;
     }
@@ -446,16 +482,14 @@ window.TOWER_PAGES.slot17 = function renderModuleRerollSimPage({ fullData, raw, 
     const eligibleCount = Math.max(1, pool.filter((p) => !activeBans.includes(p.label) && !st.slots.some((s) => s.locked && s.label === p.label)).length);
 
     const wantedSlots = st.slots.filter((s) => !s.locked && s.active && !activeBans.includes(s.label));
-    let singleOpenHitProb = 0;
+    let nextHitProb = 0;
     for (const ws of wantedSlots) {
         const minIdx = RARITY_ORDER.indexOf(ws.rarity);
         const rarProb = allowedRars.filter((rk) => RARITY_ORDER.indexOf(rk) >= minIdx).reduce((sum, rk) => sum + (RARITY_WEIGHTS[rk] || 0), 0) / Math.max(0.0001, totalW);
-        singleOpenHitProb += rarProb * (1 / eligibleCount);
+        nextHitProb += rarProb * (1 / eligibleCount);
     }
-    singleOpenHitProb = Math.min(0.9999, singleOpenHitProb);
-    const rollHitProb = wantedSlots.length > 0 ? (1 - Math.pow(1 - singleOpenHitProb, openSlots)) : 0;
-    const expectedRolls = rollHitProb > 0 ? Math.round(1 / rollHitProb) : 0;
-    const expectedShards = expectedRolls * finalCostPerRoll;
+    nextHitProb = Math.min(0.9999, nextHitProb);
+    const firstRollHitOdds = wantedSlots.length > 0 ? (1 - Math.pow(1 - nextHitProb, openSlots)) : 0;
 
     const slotsHtml = st.slots.map((slot, idx) => {
         const rCol = RARITY_COLORS[slot.rarity] || '#94a3b8';
@@ -463,7 +497,8 @@ window.TOWER_PAGES.slot17 = function renderModuleRerollSimPage({ fullData, raw, 
         const valPreview = subMeta?.valuesByRarity?.[slot.rarity] || '';
         const subOptions = pool.map((p) => `<option value="${p.label.replace(/"/g, '&quot;')}" ${p.label === slot.label ? 'selected' : ''}>${p.label}</option>`).join('');
         const rarOptions = allowedRars.map((rk) => `<option value="${rk}" ${rk === slot.rarity ? 'selected' : ''}>${rk}</option>`).join('');
-        return `<div style="background:#0f172a;border:1.5px solid ${slot.locked ? '#38bdf8' : 'rgba(56,189,248,0.28)'};border-left:4px solid ${rCol};border-radius:10px;padding:9px 12px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
+
+        return `<div style="background:#0f172a;border:1.5px solid ${slot.locked ? '#38bdf8' : (slot.active ? 'rgba(56,189,248,0.45)' : 'rgba(148,163,184,0.2)')};border-left:4px solid ${rCol};border-radius:10px;padding:9px 12px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
             <div style="display:flex;align-items:center;gap:8px;flex:1;min-width:220px;">
                 <span style="color:#64748b;font-family:Consolas,monospace;font-size:0.74rem;font-weight:900;">#${idx + 1}</span>
                 <select onchange="window.setSimSlotSubstat(${idx}, this.value)" style="background:#080d1a;border:1px solid rgba(148,163,184,0.28);border-radius:7px;padding:5px 8px;color:#ffffff;font-size:0.8rem;font-weight:800;flex:1;min-width:145px;">${subOptions}</select>
@@ -471,45 +506,54 @@ window.TOWER_PAGES.slot17 = function renderModuleRerollSimPage({ fullData, raw, 
                 ${valPreview ? `<span style="color:${rCol};font-family:Consolas,monospace;font-size:0.8rem;font-weight:900;min-width:50px;text-align:right;">${valPreview}</span>` : ''}
             </div>
             <div style="display:flex;align-items:center;gap:6px;">
-                ${!slot.locked ? `<button type="button" onclick="window.toggleSimSlotWanted(${idx})" style="background:${slot.active ? 'rgba(56,189,248,0.18)' : '#080d1a'};border:1px solid ${slot.active ? '#38bdf8' : 'rgba(148,163,184,0.25)'};color:${slot.active ? '#38bdf8' : '#64748b'};border-radius:7px;padding:5px 9px;font-family:Consolas,monospace;font-size:0.7rem;font-weight:900;cursor:pointer;">${slot.active ? 'TARGET' : 'IGNORE'}</button>` : ''}
-                <button type="button" onclick="window.toggleSimSlotLock(${idx})" style="background:${slot.locked ? 'rgba(56,189,248,0.24)' : '#080d1a'};border:1.5px solid ${slot.locked ? '#38bdf8' : 'rgba(148,163,184,0.28)'};color:${slot.locked ? '#ffffff' : '#94a3b8'};border-radius:7px;padding:5px 10px;font-family:Consolas,monospace;font-size:0.7rem;font-weight:900;cursor:pointer;">${slot.locked ? 'LOCKED' : 'LOCK'}</button>
+                ${!slot.locked ? `<button type="button" onclick="window.toggleSimSlotWanted(${idx})" style="background:${slot.active ? 'rgba(56,189,248,0.2)' : '#080d1a'};border:1px solid ${slot.active ? '#38bdf8' : 'rgba(148,163,184,0.25)'};color:${slot.active ? '#38bdf8' : '#64748b'};border-radius:7px;padding:5px 10px;font-family:Consolas,monospace;font-size:0.7rem;font-weight:900;cursor:pointer;">${slot.active ? 'WANTED' : 'ANY'}</button>` : ''}
+                <button type="button" onclick="window.toggleSimSlotLock(${idx})" style="background:${slot.locked ? 'rgba(56,189,248,0.26)' : '#080d1a'};border:1.5px solid ${slot.locked ? '#38bdf8' : 'rgba(148,163,184,0.28)'};color:${slot.locked ? '#ffffff' : '#94a3b8'};border-radius:7px;padding:5px 10px;font-family:Consolas,monospace;font-size:0.7rem;font-weight:900;cursor:pointer;">${slot.locked ? 'LOCKED' : 'UNLOCKED'}</button>
             </div>
         </div>`;
     }).join('');
 
     const leftColHtml = `
-        <div style="display:flex;flex-direction:column;gap:8px;text-align:left;">
-            <div style="display:flex;justify-content:space-between;align-items:center;"><span style="color:#ffffff;font-size:0.86rem;font-weight:900;">Substat Slots (LOCK owned &bull; TARGET wanted)</span><button type="button" onclick="window.resetSimCounter()" style="background:#0f172a;border:1px solid rgba(148,163,184,0.3);color:#94a3b8;border-radius:7px;padding:4px 10px;font-size:0.7rem;font-weight:800;cursor:pointer;">Reset Sim</button></div>
-            ${slotsHtml}
-            <div style="background:#080d1a;border:1px solid rgba(56,189,248,0.28);border-radius:11px;padding:11px 13px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-top:2px;">
-                <div style="display:flex;gap:7px;">
-                    <button type="button" onclick="window.runSimReroll(1)" style="background:linear-gradient(135deg,#0284c7,#38bdf8);border:1px solid #7dd3fc;color:#ffffff;border-radius:8px;padding:7px 14px;font-size:0.78rem;font-weight:900;cursor:pointer;">Test Roll 1x</button>
-                    <button type="button" onclick="window.runSimReroll(10)" style="background:#0f172a;border:1.5px solid #38bdf8;color:#38bdf8;border-radius:8px;padding:7px 12px;font-size:0.78rem;font-weight:900;cursor:pointer;">10x</button>
-                    <button type="button" onclick="window.runSimReroll(100)" style="background:#0f172a;border:1.5px solid #38bdf8;color:#38bdf8;border-radius:8px;padding:7px 12px;font-size:0.78rem;font-weight:900;cursor:pointer;">100x</button>
-                </div>
-                <div style="font-family:Consolas,monospace;font-size:0.76rem;font-weight:900;color:#cbd5e1;">Sim Rolls: <span style="color:#38bdf8;">${st.rollsDone.toLocaleString()}</span> &bull; Spent: <span style="color:#38bdf8;">${st.shardsSpent.toLocaleString()}</span></div>
+        <div style="display:flex;flex-direction:column;gap:9px;text-align:left;">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span style="color:#ffffff;font-size:0.86rem;font-weight:900;">Configure Your Substats (${lockedCount} Locked &bull; ${wantedSlots.length} Wanted)</span>
+                <span style="color:#94a3b8;font-size:0.72rem;font-weight:700;">Set owned slots to LOCKED</span>
             </div>
-            <div style="color:#94a3b8;font-family:Consolas,monospace;font-size:0.74rem;font-weight:700;">${st.lastLog}</div>
+            ${slotsHtml}
+            <button type="button" onclick="window.calculateSimPlan()" style="background:linear-gradient(135deg,#0284c7,#38bdf8);border:1.5px solid #7dd3fc;color:#ffffff;border-radius:11px;padding:12px 18px;font-size:0.92rem;font-weight:900;cursor:pointer;box-shadow:0 0 20px rgba(56,189,248,0.35);margin-top:4px;">Calculate Shards, Odds &amp; Rolls</button>
         </div>`;
     const banPillsHtml = pool.map((p) => {
         const isBanned = activeBans.includes(p.label);
         return `<button type="button" onclick="window.toggleSimBan('${p.label.replace(/'/g, "\\'")}')" style="background:${isBanned ? 'rgba(248,113,113,0.18)' : '#080d1a'};border:1px solid ${isBanned ? '#f87171' : 'rgba(148,163,184,0.22)'};color:${isBanned ? '#fca5a5' : '#94a3b8'};border-radius:7px;padding:4px 8px;font-size:0.7rem;font-weight:800;cursor:pointer;text-decoration:${isBanned ? 'line-through' : 'none'};">${p.label}</button>`;
     }).join('');
 
-    const oddsPctStr = wantedSlots.length === 0 ? '0%' : (rollHitProb * 100).toFixed(3) + '%';
-    const avgRollsStr = wantedSlots.length === 0 ? '—' : expectedRolls.toLocaleString();
-    const avgShardsStr = wantedSlots.length === 0 ? '—' : (typeof fmtVal === 'function' ? fmtVal(expectedShards) : expectedShards.toLocaleString());
+    const res = st.calcResult;
+    const fmtNum = (n) => (typeof fmtVal === 'function' ? fmtVal(n) : Number(n || 0).toLocaleString());
+
+    let resultBoxHtml = `<div style="background:#080d1a;border:1px dashed rgba(56,189,248,0.35);border-radius:10px;padding:14px;color:#94a3b8;font-size:0.78rem;line-height:1.45;text-align:center;">
+        Select the substats &amp; rarities you want on the left (and mark any substats you already have as <strong style="color:#ffffff;">LOCKED</strong>), then click <strong style="color:#38bdf8;">Calculate Shards, Odds &amp; Rolls</strong>.
+    </div>`;
+
+    if (res?.error) {
+        resultBoxHtml = `<div style="background:rgba(248,113,113,0.12);border:1px solid #f87171;border-radius:10px;padding:12px;color:#fca5a5;font-size:0.78rem;font-weight:800;">${res.error}</div>`;
+    } else if (res) {
+        resultBoxHtml = `
+            <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;font-family:Consolas,monospace;text-align:center;">
+                <div style="background:#080d1a;border:1px solid rgba(56,189,248,0.28);border-radius:9px;padding:9px 6px;"><div style="color:#94a3b8;font-size:0.62rem;">NEXT HIT ODDS</div><div style="color:#ffffff;font-size:0.9rem;font-weight:900;margin-top:2px;">${(firstRollHitOdds * 100).toFixed(3)}%</div></div>
+                <div style="background:#080d1a;border:1px solid rgba(56,189,248,0.28);border-radius:9px;padding:9px 6px;"><div style="color:#94a3b8;font-size:0.62rem;">AVG ROLLS</div><div style="color:#38bdf8;font-size:0.9rem;font-weight:900;margin-top:2px;">${res.avgRolls.toLocaleString()}</div></div>
+                <div style="background:#080d1a;border:1px solid rgba(56,189,248,0.28);border-radius:9px;padding:9px 6px;"><div style="color:#94a3b8;font-size:0.62rem;">AVG SHARDS</div><div style="color:#38bdf8;font-size:0.9rem;font-weight:900;margin-top:2px;">${fmtNum(res.avgShards)}</div></div>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;font-family:Consolas,monospace;text-align:center;">
+                <div style="background:#080d1a;border:1px solid rgba(148,163,184,0.22);border-radius:8px;padding:7px 6px;"><div style="color:#94a3b8;font-size:0.6rem;">MEDIAN (50%)</div><div style="color:#cbd5e1;font-size:0.78rem;font-weight:900;margin-top:2px;">${res.medianRolls.toLocaleString()} rolls &bull; ${fmtNum(res.medianShards)}</div></div>
+                <div style="background:#080d1a;border:1px solid rgba(148,163,184,0.22);border-radius:8px;padding:7px 6px;"><div style="color:#94a3b8;font-size:0.6rem;">SAFE BUDGET (80%)</div><div style="color:#cbd5e1;font-size:0.78rem;font-weight:900;margin-top:2px;">${res.p80Rolls.toLocaleString()} rolls &bull; ${fmtNum(res.p80Shards)}</div></div>
+            </div>
+            ${res.affordPct !== null ? `<div style="background:#080d1a;border:1px solid rgba(56,189,248,0.25);border-radius:8px;padding:8px 10px;font-family:Consolas,monospace;font-size:0.74rem;color:#cbd5e1;text-align:center;">Success chance with your <strong style="color:#ffffff;">${userShardsStr}</strong> shards: <strong style="color:#38bdf8;">${res.affordPct}%</strong></div>` : ''}`;
+    }
 
     const rightColHtml = `
         <div style="display:flex;flex-direction:column;gap:10px;text-align:left;">
             <div style="background:#0f172a;border:1.5px solid rgba(56,189,248,0.32);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px;">
-                <div style="color:#ffffff;font-size:0.88rem;font-weight:900;">Expected Chance &amp; Shard Cost</div>
-                <div style="color:#94a3b8;font-size:0.75rem;line-height:1.4;">Probability to hit any of your <strong style="color:#38bdf8;">${wantedSlots.length} TARGET</strong> substat(s) across <strong style="color:#ffffff;">${openSlots} open slot(s)</strong>:</div>
-                <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;font-family:Consolas,monospace;text-align:center;">
-                    <div style="background:#080d1a;border:1px solid rgba(56,189,248,0.24);border-radius:8px;padding:8px 6px;"><div style="color:#94a3b8;font-size:0.62rem;">ODDS / ROLL</div><div style="color:#ffffff;font-size:0.86rem;font-weight:900;margin-top:2px;">${oddsPctStr}</div></div>
-                    <div style="background:#080d1a;border:1px solid rgba(56,189,248,0.24);border-radius:8px;padding:8px 6px;"><div style="color:#94a3b8;font-size:0.62rem;">AVG ROLLS</div><div style="color:#38bdf8;font-size:0.86rem;font-weight:900;margin-top:2px;">${avgRollsStr}</div></div>
-                    <div style="background:#080d1a;border:1px solid rgba(56,189,248,0.24);border-radius:8px;padding:8px 6px;"><div style="color:#94a3b8;font-size:0.62rem;">AVG SHARDS</div><div style="color:#38bdf8;font-size:0.86rem;font-weight:900;margin-top:2px;">${avgShardsStr}</div></div>
-                </div>
+                <div style="color:#ffffff;font-size:0.88rem;font-weight:900;">Calculation Results (${wantedSlots.length} Wanted Substat${wantedSlots.length === 1 ? '' : 's'})</div>
+                ${resultBoxHtml}
             </div>
             <div style="background:#0f172a;border:1.5px solid rgba(56,189,248,0.32);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px;flex:1;">
                 <div style="display:flex;justify-content:space-between;align-items:center;"><span style="color:#ffffff;font-size:0.84rem;font-weight:900;">Substat Bans (${st.type})</span><span style="color:#38bdf8;font-family:Consolas,monospace;font-size:0.74rem;font-weight:900;">${activeBans.length} / ${banCap} Lab Slots</span></div>
@@ -520,7 +564,7 @@ window.TOWER_PAGES.slot17 = function renderModuleRerollSimPage({ fullData, raw, 
     return `<div style="background:linear-gradient(180deg,rgba(15,23,42,0.92),rgba(11,18,34,0.94));border:1px solid rgba(56,189,248,0.35);border-top:3px solid #38bdf8;border-radius:18px;padding:clamp(18px,2.4vw,26px);box-shadow:0 22px 55px rgba(0,0,0,0.65);display:flex;flex-direction:column;gap:12px;">
         <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;padding-bottom:12px;border-bottom:1px solid rgba(148,163,184,0.14);flex-shrink:0;text-align:left;">
             <div style="display:flex;align-items:center;gap:12px;"><button type="button" onclick="window.setSimStep('config')" style="background:#0f172a;border:1.5px solid #38bdf8;color:#38bdf8;border-radius:9px;padding:7px 12px;font-size:0.78rem;font-weight:900;cursor:pointer;">&larr; Setup</button><div style="position:relative;width:44px;height:44px;display:flex;align-items:center;justify-content:center;"><img src="${chosenBgImg}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;" onerror="this.style.display='none'"><img src="${chosenModImg}" alt="${chosenModObj.name}" style="position:relative;width:36px;height:36px;object-fit:contain;z-index:1;" onerror="this.style.display='none'"></div><div><div style="color:#38bdf8;font-size:0.7rem;font-weight:800;letter-spacing:1.3px;text-transform:uppercase;">${chosenModObj.name} &bull; ${st.rarity} &bull; Lv.${st.level} (${slotCount} Slots)</div><h2 style="color:#ffffff;font-size:1.4rem;font-weight:900;margin:0;">Substats, Odds &amp; Reroll Cost</h2></div></div>
-            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-family:Consolas,monospace;font-size:0.76rem;font-weight:900;"><span style="background:#0f172a;border:1px solid rgba(56,189,248,0.32);color:#cbd5e1;padding:6px 11px;border-radius:8px;">Your Shards: <strong style="color:#38bdf8;">${userShardsStr}</strong></span><span style="background:#0f172a;border:1px solid rgba(56,189,248,0.32);color:#cbd5e1;padding:6px 11px;border-radius:8px;">Cost / Roll: <strong style="color:#38bdf8;">${finalCostPerRoll.toLocaleString()}</strong>${rerollDiscPct > 0 ? ` (-${rerollDiscPct.toFixed(0)}%)` : ''}</span></div>
+            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-family:Consolas,monospace;font-size:0.76rem;font-weight:900;"><span style="background:#0f172a;border:1px solid rgba(56,189,248,0.32);color:#cbd5e1;padding:6px 11px;border-radius:8px;">Your Shards: <strong style="color:#38bdf8;">${userShardsStr}</strong></span><span style="background:#0f172a;border:1px solid rgba(56,189,248,0.32);color:#cbd5e1;padding:6px 11px;border-radius:8px;">Current Roll Cost: <strong style="color:#38bdf8;">${finalCostPerRoll.toLocaleString()}</strong>${rerollDiscPct > 0 ? ` (-${rerollDiscPct.toFixed(0)}%)` : ''}</span></div>
         </div>
         <div style="flex:1;min-height:0;overflow-y:auto;padding-right:6px;display:grid;grid-template-columns:1.35fr 1fr;gap:12px;">${leftColHtml}${rightColHtml}</div>
     </div>`;
