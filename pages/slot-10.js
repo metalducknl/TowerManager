@@ -298,12 +298,13 @@ window.TOWER_PAGES.slot10 = function renderLabPriorityPage({ fullData, raw, svgs
 
     const renderBoostBtn = (m) => {
         const active = cellMult === m;
-        return `<button type="button" onclick="window.setLabPrioCellMult(${m})" style="background:${active ? 'rgba(56,189,248,0.22)' : '#0f172a'};border:1.5px solid ${active ? '#38bdf8' : 'rgba(148,163,184,0.25)'};color:${active ? '#ffffff' : '#94a3b8'};border-radius:7px;padding:4px 0;width:44px;text-align:center;font-family:Consolas,monospace;font-size:0.73rem;font-weight:900;cursor:pointer;">x${m}</button>`;
+        return `<button type="button" onclick="window.setLabPrioCellMult(${m})" style="background:${active ? 'rgba(56,189,248,0.22)' : '#0f172a'};border:1.5px solid ${active ? '#38bdf8' : 'rgba(148,163,184,0.25)'};color:${active ? '#ffffff' : '#94a3b8'};border-radius:6px;padding:4px 0;width:42px;text-align:center;font-family:Consolas,monospace;font-size:0.74rem;font-weight:900;cursor:pointer;">${m}</button>`;
     };
 
-    const boostRow1Html = [1, 1.5, 2, 3, 4].map(renderBoostBtn).join('');
+    const offActive = cellMult === 1;
+    const offBtnHtml = `<button type="button" onclick="window.setLabPrioCellMult(1)" title="No Cell Boost (1x)" style="background:${offActive ? 'rgba(56,189,248,0.22)' : '#0f172a'};border:1.5px solid ${offActive ? '#38bdf8' : 'rgba(148,163,184,0.25)'};color:${offActive ? '#ffffff' : '#94a3b8'};border-radius:6px;width:28px;align-self:stretch;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:Consolas,monospace;font-size:0.68rem;font-weight:900;line-height:1.1;cursor:pointer;"><span>O</span><span>F</span><span>F</span></button>`;
+    const boostRow1Html = [1.5, 2, 3, 4].map(renderBoostBtn).join('');
     const boostRow2Html = [5, 6, 7, 8].map(renderBoostBtn).join('');
-    const totalDiscPctStr = ((1 - coinCostMult) * 100).toFixed(1);
 
     return `<div style="background:linear-gradient(180deg,rgba(15,23,42,0.92),rgba(11,18,34,0.94));border:1px solid rgba(56,189,248,0.35);border-top:3px solid #38bdf8;border-radius:18px;padding:clamp(18px,2.4vw,26px);box-shadow:0 22px 55px rgba(0,0,0,0.65);display:flex;flex-direction:column;gap:12px;">
         <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;padding-bottom:12px;border-bottom:1px solid rgba(148,163,184,0.14);flex-shrink:0;text-align:left;">
@@ -320,10 +321,13 @@ window.TOWER_PAGES.slot10 = function renderLabPriorityPage({ fullData, raw, svgs
             <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;"><span style="color:#94a3b8;font-size:0.74rem;font-weight:900;margin-right:2px;">FOCUS:</span>${focusButtonsHtml}</div>
             <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
                 <div style="background:#080d1a;border:1px solid rgba(56,189,248,0.28);border-radius:10px;padding:6px 10px;display:flex;align-items:center;gap:10px;">
-                    <span style="color:#94a3b8;font-size:0.7rem;font-weight:900;letter-spacing:0.5px;text-transform:uppercase;">Cell Speed-Up</span>
-                    <div style="display:flex;flex-direction:column;gap:4px;">
-                        <div style="display:flex;gap:4px;">${boostRow1Html}</div>
-                        <div style="display:flex;gap:4px;">${boostRow2Html}</div>
+                    <span style="color:#94a3b8;font-size:0.74rem;font-weight:900;white-space:nowrap;">Lab Speed Multiplier:</span>
+                    <div style="display:flex;align-items:stretch;gap:5px;">
+                        ${offBtnHtml}
+                        <div style="display:flex;flex-direction:column;gap:4px;">
+                            <div style="display:flex;gap:4px;">${boostRow1Html}</div>
+                            <div style="display:flex;gap:4px;">${boostRow2Html}</div>
+                        </div>
                     </div>
                 </div>
                 <input type="text" value="${window.__LP_QUERY || ''}" oninput="window.setLabPrioQuery(this.value)" placeholder="Filter labs..." style="background:#080d1a;border:1.5px solid rgba(56,189,248,0.3);border-radius:8px;padding:7px 11px;color:#ffffff;font-size:0.76rem;font-weight:700;min-width:165px;outline:none;">
