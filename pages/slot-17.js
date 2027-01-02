@@ -75,7 +75,7 @@ window.TOWER_PAGES.slot17 = function renderModuleRerollSimPage({ fullData, raw, 
     };
     const RARITY_ORDER = ['Common', 'Rare', 'Epic', 'Legendary', 'Mythic', 'Ancestral'];
     const RARITY_COLORS = { Common: '#94a3b8', Rare: '#38bdf8', Epic: '#c084fc', Legendary: '#f59e0b', Mythic: '#f87171', Ancestral: '#4ade80' };
-    const RARITY_CAPS = { Common: 20, Rare: 30, Epic: 60, Legendary: 100, Mythic: 140, Ancestral: 200 };
+    const RARITY_CAPS = { Common: 20, Rare: 30, Epic: 60, Legendary: 100, Mythic: 140, Ancestral: 300 };
     const SLOT_UNLOCK_LEVELS = new Array(1, 1, 41, 101, 141, 161, 201);
     const REROLL_COSTS = new Array(40, 160, 500, 1000, 1600, 2250, 3000);
     const RARITY_WEIGHTS = { Common: 0.462, Rare: 0.40, Epic: 0.10, Legendary: 0.025, Mythic: 0.01, Ancestral: 0.003 };
@@ -366,7 +366,7 @@ window.TOWER_PAGES.slot17 = function renderModuleRerollSimPage({ fullData, raw, 
         if (window.__RS_ANIM_TIMER) clearInterval(window.__RS_ANIM_TIMER);
         rerenderSim();
 
-        const totalFrames = 18;
+        const totalFrames = 23;
         window.__RS_ANIM_TIMER = setInterval(() => {
             if (!window.__RS_STATE || !window.__RS_STATE.modalOpen || Number(ACTIVE_SLOT) !== 17) {
                 clearInterval(window.__RS_ANIM_TIMER);
@@ -573,7 +573,7 @@ window.TOWER_PAGES.slot17 = function renderModuleRerollSimPage({ fullData, raw, 
                 continue;
             }
 
-            const lockThreshold = Math.floor(((idx + 1) / Math.max(1, slotCount)) * 15);
+            const lockThreshold = Math.floor(((idx + 1) / Math.max(1, slotCount)) * 19);
             const isSettled = !isAnim || slotObj.locked || frame >= lockThreshold;
 
             let dispName = slotObj.label;
@@ -603,7 +603,7 @@ window.TOWER_PAGES.slot17 = function renderModuleRerollSimPage({ fullData, raw, 
                 <div style="background:rgba(15,23,42,0.75);border:1.5px solid rgba(56,189,248,0.35);border-radius:11px;padding:12px 16px;color:#e2e8f0;font-size:0.84rem;font-weight:700;line-height:1.45;text-align:center;">${chosenModObj.effect}</div>
             </div>` : '';
 
-        const animPct = isAnim ? Math.min(99, Math.round((frame / 18) * 100)) : 100;
+        const animPct = isAnim ? Math.min(99, Math.round((frame / 23) * 100)) : 100;
         const dispRolls = isAnim ? Math.round((res.avgRolls * animPct) / 100) : res.avgRolls;
         const dispShards = isAnim ? Math.round((res.avgShards * animPct) / 100) : res.avgShards;
 
