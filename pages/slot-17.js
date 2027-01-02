@@ -6,21 +6,21 @@ window.TOWER_PAGES.slot17 = function renderModuleRerollSimPage({ fullData, raw, 
     const labsList = Array.isArray(sdk.labs?.researches) ? sdk.labs.researches : [];
 
     const TYPE_META = [
-        { key: 'Cannon', label: 'Cannon', icon: 'currencies/cannon_shard_icon.png', desc: 'Attack Speed, Crit, Multishot & Rend' },
-        { key: 'Armor', label: 'Armor', icon: 'currencies/armor_shard_icon.png', desc: 'Defense %, Wall Health, Regen & Thorns' },
-        { key: 'Generator', label: 'Generator', icon: 'currencies/generator_shard_icon.png', desc: 'Coins/Kill, ELS, Free Upgrades & Packages' },
-        { key: 'Core', label: 'Core', icon: 'currencies/core_shard_icon.png', desc: 'Golden Tower, Black Hole, DW, CL & SL' }
+        { key: 'Cannon', label: 'Cannon', statLabel: 'Tower Damage', icon: 'currencies/cannon_shard_icon.png', desc: 'Attack Speed, Crit, Multishot & Rend' },
+        { key: 'Armor', label: 'Armor', statLabel: 'Tower Health', icon: 'currencies/armor_shard_icon.png', desc: 'Defense %, Wall Health, Regen & Thorns' },
+        { key: 'Generator', label: 'Generator', statLabel: 'Coin Bonus', icon: 'currencies/generator_shard_icon.png', desc: 'Coins/Kill, ELS, Free Upgrades & Packages' },
+        { key: 'Core', label: 'Core', statLabel: 'UW Damage', icon: 'currencies/core_shard_icon.png', desc: 'Golden Tower, Black Hole, DW, CL & SL' }
     ];
 
     const MODULES_BY_TYPE = {
         Cannon: [
-            { name: 'Astral Deliverance', icon: 'cannon/u/ad.png', unique: true },
-            { name: 'Being Annihilator', icon: 'cannon/u/ba.png', unique: true },
-            { name: 'Death Penalty', icon: 'cannon/u/dp.png', unique: true },
-            { name: 'Havoc Bringer', icon: 'cannon/u/hb.png', unique: true },
-            { name: 'Shrink Ray', icon: 'cannon/u/sr.png', unique: true },
-            { name: 'Amplifying Strike', icon: 'cannon/u/as.png', unique: true },
-            { name: 'Gravimetric Strike', icon: 'cannon/u/gs.png', unique: true },
+            { name: 'Astral Deliverance', icon: 'cannon/u/ad.png', unique: true, effect: "Bounce Shot's range is increased by 3% of the Tower's total range. Each bounce increases the projectile damage by +60%." },
+            { name: 'Being Annihilator', icon: 'cannon/u/ba.png', unique: true, effect: 'When you Super Crit, your next 4 shots are guaranteed to Super Crit.' },
+            { name: 'Death Penalty', icon: 'cannon/u/dp.png', unique: true, effect: 'Chance of 15% to mark an enemy for death when it spawns. Marked enemies die on the first hit.' },
+            { name: 'Havoc Bringer', icon: 'cannon/u/hb.png', unique: true, effect: '20% chance for Rend Armor to instantly reach max multiplier.' },
+            { name: 'Shrink Ray', icon: 'cannon/u/sr.png', unique: true, effect: 'Attacks have a 1% chance to apply a non-stacking effect that decreases enemy mass by 40%.' },
+            { name: 'Amplifying Strike', icon: 'cannon/u/as.png', unique: true, effect: 'Killing a Boss or Elite increases Tower Damage by 5x for 26 seconds.' },
+            { name: 'Gravimetric Strike', icon: 'cannon/u/gs.png', unique: true, effect: 'Projectiles pull nearby enemies inward on impact and deal bonus damage based on distance.' },
             { name: 'Bounce Blitzer', icon: 'cannon/nu/nu_bb.png', unique: false },
             { name: 'Omniboost', icon: 'cannon/nu/nu_ob.png', unique: false },
             { name: 'Rapidfire', icon: 'cannon/nu/nu_rb.png', unique: false },
@@ -29,13 +29,13 @@ window.TOWER_PAGES.slot17 = function renderModuleRerollSimPage({ fullData, raw, 
             { name: 'Micro Cannon', icon: 'cannon/nu/nu_mc.png', unique: false }
         ],
         Armor: [
-            { name: 'Anti-Cube Portal', icon: 'armor/u/acp.png', unique: true },
-            { name: 'Negative Mass Projector', icon: 'armor/u/nmp.png', unique: true },
-            { name: 'Space Displacer', icon: 'armor/u/sd.png', unique: true },
-            { name: 'Wormhole Redirector', icon: 'armor/u/wr.png', unique: true },
-            { name: 'Sharp Fortitude', icon: 'armor/u/sf.png', unique: true },
-            { name: 'Orbital Augment', icon: 'armor/u/oa.png', unique: true },
-            { name: 'Stasis Pulse', icon: 'armor/u/sp.png', unique: true },
+            { name: 'Anti-Cube Portal', icon: 'armor/u/acp.png', unique: true, effect: 'Enemies take 25x damage for 7s after they are hit by a Shockwave.' },
+            { name: 'Negative Mass Projector', icon: 'armor/u/nmp.png', unique: true, effect: 'Orbs reduce enemy damage by 2.5% and speed by 2.5% per hit, up to 50%.' },
+            { name: 'Space Displacer', icon: 'armor/u/sd.png', unique: true, effect: 'Land Mines have a 30% chance to spawn as an Inner Land Mine instead of a normal mine.' },
+            { name: 'Wormhole Redirector', icon: 'armor/u/wr.png', unique: true, effect: 'Health Regen can heal up to 100% of Package Max Recovery.' },
+            { name: 'Sharp Fortitude', icon: 'armor/u/sf.png', unique: true, effect: 'Increases The Wall health and regen by 2.5x. Wall thorns increase by +1% per hit.' },
+            { name: 'Orbital Augment', icon: 'armor/u/oa.png', unique: true, effect: 'Spawns 2 extra electrons orbiting your tower that deal plasma damage to enemies.' },
+            { name: 'Stasis Pulse', icon: 'armor/u/sp.png', unique: true, effect: 'Periodically emits a stasis pulse that briefly freezes nearby enemies and reduces attack speed.' },
             { name: 'Diamond Nanowall', icon: 'armor/nu/nu_dn.png', unique: false },
             { name: 'Nano Intercept', icon: 'armor/nu/nu_ni.png', unique: false },
             { name: 'Photon Counter', icon: 'armor/nu/nu_pc.png', unique: false },
@@ -44,13 +44,13 @@ window.TOWER_PAGES.slot17 = function renderModuleRerollSimPage({ fullData, raw, 
             { name: 'Micro Barrier', icon: 'armor/nu/nu_mb.png', unique: false }
         ],
         Generator: [
-            { name: 'Black Hole Digestor', icon: 'generator/u/bhd.png', unique: true },
-            { name: 'Galaxy Compressor', icon: 'generator/u/gc.png', unique: true },
-            { name: 'Pulsar Harvester', icon: 'generator/u/ph.png', unique: true },
-            { name: 'Singularity Harness', icon: 'generator/u/sh.png', unique: true },
-            { name: 'Project Funding', icon: 'generator/u/pf.png', unique: true },
-            { name: 'Restorative Bonus', icon: 'generator/u/rb.png', unique: true },
-            { name: 'Inertia Thruster', icon: 'generator/u/it.png', unique: true },
+            { name: 'Black Hole Digestor', icon: 'generator/u/bhd.png', unique: true, effect: 'Temporarily get +10% extra Coins / Kill bonus for each free upgrade you got on the current wave.' },
+            { name: 'Galaxy Compressor', icon: 'generator/u/gc.png', unique: true, effect: 'Collecting a recovery package reduces the cooldown of all Ultimate Weapons by 20 seconds.' },
+            { name: 'Pulsar Harvester', icon: 'generator/u/ph.png', unique: true, effect: 'Each time a projectile hits an enemy, there is a 2.5% chance to reduce its Health and Attack level by 1.' },
+            { name: 'Singularity Harness', icon: 'generator/u/sh.png', unique: true, effect: 'Increases the range of each bot by +15m. Enemies inside Flame Bot range take 2x damage.' },
+            { name: 'Project Funding', icon: 'generator/u/pf.png', unique: true, effect: 'Increases Tower Damage by a multiplier based on the digits of your current Cash.' },
+            { name: 'Restorative Bonus', icon: 'generator/u/rb.png', unique: true, effect: 'Recovery Packages also grant a temporary boost to Attack Speed and Coin Gain.' },
+            { name: 'Inertia Thruster', icon: 'generator/u/it.png', unique: true, effect: 'Increases projectile speed and knockback impulse based on waves skipped.' },
             { name: 'Orbital Sail', icon: 'generator/nu/nu_os.png', unique: false },
             { name: 'Stellar Lift', icon: 'generator/nu/nu_sl.png', unique: false },
             { name: 'Astral Reactor', icon: 'generator/nu/nu_ar.png', unique: false },
@@ -59,13 +59,13 @@ window.TOWER_PAGES.slot17 = function renderModuleRerollSimPage({ fullData, raw, 
             { name: 'Micro Core', icon: 'generator/nu/nu_mc.png', unique: false }
         ],
         Core: [
-            { name: 'Dimension Core', icon: 'core/u/dc.png', unique: true },
-            { name: 'Harmony Conductor', icon: 'core/u/hc.png', unique: true },
-            { name: 'Multiverse Nexus', icon: 'core/u/mvn.png', unique: true },
-            { name: 'Om Chip', icon: 'core/u/oc.png', unique: true },
-            { name: 'Primordial Collapse', icon: 'core/u/pc.png', unique: true },
-            { name: 'Magnetic Hook', icon: 'core/u/mh.png', unique: true },
-            { name: 'Temporal Beacon', icon: 'core/u/tb.png', unique: true },
+            { name: 'Dimension Core', icon: 'core/u/dc.png', unique: true, effect: 'Chain Lightning has a 60% chance of hitting the initial target. Shock chance and multiplier are doubled.' },
+            { name: 'Harmony Conductor', icon: 'core/u/hc.png', unique: true, effect: 'Poisoned enemies have a 30% chance to miss their attack (15% for Bosses).' },
+            { name: 'Multiverse Nexus', icon: 'core/u/mvn.png', unique: true, effect: 'Death Wave, Golden Tower, and Black Hole will always activate at the same time using their average cooldown -10s.' },
+            { name: 'Om Chip', icon: 'core/u/oc.png', unique: true, effect: 'Spotlight will rotate to focus a Boss whenever one spawns until it is destroyed.' },
+            { name: 'Primordial Collapse', icon: 'core/u/pc.png', unique: true, effect: 'Increases Black Hole size and causes enemies inside Black Hole to deal reduced damage.' },
+            { name: 'Magnetic Hook', icon: 'core/u/mh.png', unique: true, effect: 'Fires Inner Land Mines directly at Bosses and Elites as they enter tower range.' },
+            { name: 'Temporal Beacon', icon: 'core/u/tb.png', unique: true, effect: 'Extends Chrono Field slow effect briefly after enemies exit the field.' },
             { name: 'Eon Mind', icon: 'core/nu/nu_em.png', unique: false },
             { name: 'Galacton', icon: 'core/nu/nu_gl.png', unique: false },
             { name: 'Matrix Sim', icon: 'core/nu/nu_ms.png', unique: false },
@@ -74,8 +74,9 @@ window.TOWER_PAGES.slot17 = function renderModuleRerollSimPage({ fullData, raw, 
         ]
     };
     const RARITY_ORDER = ['Common', 'Rare', 'Epic', 'Legendary', 'Mythic', 'Ancestral'];
-    const RARITY_COLORS = { Common: '#94a3b8', Rare: '#38bdf8', Epic: '#c084fc', Legendary: '#facc15', Mythic: '#f87171', Ancestral: '#4ade80' };
+    const RARITY_COLORS = { Common: '#94a3b8', Rare: '#38bdf8', Epic: '#c084fc', Legendary: '#f59e0b', Mythic: '#f87171', Ancestral: '#4ade80' };
     const RARITY_CAPS = { Common: 20, Rare: 30, Epic: 60, Legendary: 100, Mythic: 140, Ancestral: 200 };
+    const SLOT_UNLOCK_LEVELS = new Array(1, 1, 41, 101, 141, 161, 201);
     const REROLL_COSTS = new Array(40, 160, 500, 1000, 1600, 2250, 3000);
     const RARITY_WEIGHTS = { Common: 0.462, Rare: 0.40, Epic: 0.10, Legendary: 0.025, Mythic: 0.01, Ancestral: 0.003 };
 
@@ -149,6 +150,7 @@ window.TOWER_PAGES.slot17 = function renderModuleRerollSimPage({ fullData, raw, 
             bans: { Cannon: [], Armor: [], Generator: [], Core: [] },
             initializedBans: false,
             calcResult: null,
+            modalOpen: false,
             animating: false,
             animFrame: 0
         };
@@ -179,13 +181,14 @@ window.TOWER_PAGES.slot17 = function renderModuleRerollSimPage({ fullData, raw, 
         if (typeof renderActivePage === 'function' && Number(ACTIVE_SLOT) === 17) renderActivePage(17);
     };
 
-    window.setSimStep = (nextStep) => {
+    window.closeSimModal = () => {
         if (window.__RS_ANIM_TIMER) clearInterval(window.__RS_ANIM_TIMER);
+        st.modalOpen = false;
         st.animating = false;
-        st.step = nextStep;
-        syncSlotsArray();
         rerenderSim();
     };
+
+    window.setSimStep = (nextStep) => { st.step = nextStep; st.modalOpen = false; syncSlotsArray(); rerenderSim(); };
 
     window.pickSimType = (newType) => {
         st.type = newType;
@@ -193,7 +196,7 @@ window.TOWER_PAGES.slot17 = function renderModuleRerollSimPage({ fullData, raw, 
         st.moduleName = firstMod ? firstMod.name : newType;
         st.slots = [];
         st.calcResult = null;
-        st.animating = false;
+        st.modalOpen = false;
         st.step = 'module';
         syncSlotsArray();
         rerenderSim();
@@ -204,7 +207,7 @@ window.TOWER_PAGES.slot17 = function renderModuleRerollSimPage({ fullData, raw, 
         const modObj = (MODULES_BY_TYPE[st.type] || []).find((m) => m.name === modName);
         if (modObj?.unique && RARITY_ORDER.indexOf(st.rarity) < 2) st.rarity = 'Epic';
         st.calcResult = null;
-        st.animating = false;
+        st.modalOpen = false;
         st.step = 'config';
         syncSlotsArray();
         rerenderSim();
@@ -217,7 +220,6 @@ window.TOWER_PAGES.slot17 = function renderModuleRerollSimPage({ fullData, raw, 
         const maxIdx = RARITY_ORDER.indexOf(newRar);
         st.slots.forEach((s) => { if (RARITY_ORDER.indexOf(s.rarity) > maxIdx) s.rarity = newRar; });
         st.calcResult = null;
-        st.animating = false;
         syncSlotsArray();
         rerenderSim();
     };
@@ -226,7 +228,6 @@ window.TOWER_PAGES.slot17 = function renderModuleRerollSimPage({ fullData, raw, 
         const maxCap = RARITY_CAPS[st.rarity] || 200;
         st.level = Math.max(1, Math.min(maxCap, Number(newLv) || 1));
         st.calcResult = null;
-        st.animating = false;
         syncSlotsArray();
         rerenderSim();
     };
@@ -238,7 +239,6 @@ window.TOWER_PAGES.slot17 = function renderModuleRerollSimPage({ fullData, raw, 
         s.locked = !s.locked;
         if (s.locked) s.active = false;
         st.calcResult = null;
-        st.animating = false;
         rerenderSim();
     };
 
@@ -247,16 +247,15 @@ window.TOWER_PAGES.slot17 = function renderModuleRerollSimPage({ fullData, raw, 
         if (!s || s.locked) return;
         s.active = !s.active;
         st.calcResult = null;
-        st.animating = false;
         rerenderSim();
     };
 
     window.setSimSlotSubstat = (slotIdx, newLabel) => {
-        if (st.slots[slotIdx]) { st.slots[slotIdx].label = newLabel; st.calcResult = null; st.animating = false; rerenderSim(); }
+        if (st.slots[slotIdx]) { st.slots[slotIdx].label = newLabel; st.calcResult = null; rerenderSim(); }
     };
 
     window.setSimSlotRarity = (slotIdx, newRar) => {
-        if (st.slots[slotIdx]) { st.slots[slotIdx].rarity = newRar; st.calcResult = null; st.animating = false; rerenderSim(); }
+        if (st.slots[slotIdx]) { st.slots[slotIdx].rarity = newRar; st.calcResult = null; rerenderSim(); }
     };
 
     window.toggleSimBan = (subLabel) => {
@@ -271,7 +270,6 @@ window.TOWER_PAGES.slot17 = function renderModuleRerollSimPage({ fullData, raw, 
         }
         st.bans[st.type] = curBans;
         st.calcResult = null;
-        st.animating = false;
         rerenderSim();
     };
     const runMonteCarloPlan = (wantedList, initialLockedLabels, bannedLabels, maxRarIdx, openSlotCount) => {
@@ -348,17 +346,20 @@ window.TOWER_PAGES.slot17 = function renderModuleRerollSimPage({ fullData, raw, 
 
         if (wantedList.length === 0) {
             st.calcResult = { error: 'Mark at least 1 unlocked substat slot as WANTED before calculating.' };
+            st.modalOpen = false;
             rerenderSim();
             return;
         }
         if (wantedList.length > openSlotCount) {
             st.calcResult = { error: 'Too many WANTED substats for the number of open slots.' };
+            st.modalOpen = false;
             rerenderSim();
             return;
         }
 
         const finalStats = runMonteCarloPlan(wantedList, lockedLabels, activeBans, maxRarIdx, openSlotCount);
         st.calcResult = finalStats;
+        st.modalOpen = true;
         st.animating = true;
         st.animFrame = 0;
 
@@ -367,7 +368,7 @@ window.TOWER_PAGES.slot17 = function renderModuleRerollSimPage({ fullData, raw, 
 
         const totalFrames = 18;
         window.__RS_ANIM_TIMER = setInterval(() => {
-            if (!window.__RS_STATE || Number(ACTIVE_SLOT) !== 17) {
+            if (!window.__RS_STATE || !window.__RS_STATE.modalOpen || Number(ACTIVE_SLOT) !== 17) {
                 clearInterval(window.__RS_ANIM_TIMER);
                 return;
             }
@@ -381,6 +382,7 @@ window.TOWER_PAGES.slot17 = function renderModuleRerollSimPage({ fullData, raw, 
     };
 
     const pool = getPoolForType(st.type);
+    const chosenTypeObj = TYPE_META.find((t) => t.key === st.type) || TYPE_META[0];
     const chosenModObj = (MODULES_BY_TYPE[st.type] || []).find((m) => m.name === st.moduleName) || MODULES_BY_TYPE[st.type]?.[0] || { name: st.type, icon: 'cannon/u/ad.png', unique: true };
     const chosenModImg = getModImgUrl(chosenModObj.icon);
     const chosenBgImg = getRarityBgUrl(st.type, st.rarity);
@@ -475,7 +477,7 @@ window.TOWER_PAGES.slot17 = function renderModuleRerollSimPage({ fullData, raw, 
                         <img src="${chosenModImg}" alt="${chosenModObj.name}" style="position:relative;width:82px;height:82px;object-fit:contain;z-index:1;" onerror="this.style.display='none'">
                     </div>
                     <div style="color:#ffffff;font-size:1.05rem;font-weight:900;">${chosenModObj.name}</div>
-                    <div style="color:${rarColor};font-family:Consolas,monospace;font-size:0.84rem;font-weight:900;">${st.rarity} &bull; Lv.${st.level}</div>
+                    <div style="color:${rarColor};font-family:Consolas,monospace;font-size:0.84rem;font-weight:900;">${st.rarity} &bull; Lv.${st.level}/${curCap}</div>
                     <div style="background:#080d1a;border:1px solid rgba(56,189,248,0.3);border-radius:8px;padding:5px 12px;color:#38bdf8;font-family:Consolas,monospace;font-size:0.78rem;font-weight:900;">${slotCount} Substat Slots</div>
                 </div>
                 <div style="display:flex;flex-direction:column;gap:16px;">
@@ -523,13 +525,13 @@ window.TOWER_PAGES.slot17 = function renderModuleRerollSimPage({ fullData, raw, 
         return `<div style="background:#0f172a;border:1.5px solid ${slot.locked ? '#38bdf8' : (slot.active ? 'rgba(56,189,248,0.45)' : 'rgba(148,163,184,0.2)')};border-left:4px solid ${rCol};border-radius:10px;padding:9px 12px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
             <div style="display:flex;align-items:center;gap:8px;flex:1;min-width:220px;">
                 <span style="color:#64748b;font-family:Consolas,monospace;font-size:0.74rem;font-weight:900;">#${idx + 1}</span>
-                <select onchange="window.setSimSlotSubstat(${idx}, this.value); window.__RS_STATE.calcResult = null;" style="background:#080d1a;border:1px solid rgba(148,163,184,0.28);border-radius:7px;padding:5px 8px;color:#ffffff;font-size:0.8rem;font-weight:800;flex:1;min-width:145px;">${subOptions}</select>
-                <select onchange="window.setSimSlotRarity(${idx}, this.value); window.__RS_STATE.calcResult = null;" style="background:#080d1a;border:1px solid ${rCol};border-radius:7px;padding:5px 8px;color:${rCol};font-size:0.76rem;font-weight:900;">${rarOptions}</select>
+                <select onchange="window.setSimSlotSubstat(${idx}, this.value)" style="background:#080d1a;border:1px solid rgba(148,163,184,0.28);border-radius:7px;padding:5px 8px;color:#ffffff;font-size:0.8rem;font-weight:800;flex:1;min-width:145px;">${subOptions}</select>
+                <select onchange="window.setSimSlotRarity(${idx}, this.value)" style="background:#080d1a;border:1px solid ${rCol};border-radius:7px;padding:5px 8px;color:${rCol};font-size:0.76rem;font-weight:900;">${rarOptions}</select>
                 ${valPreview ? `<span style="color:${rCol};font-family:Consolas,monospace;font-size:0.8rem;font-weight:900;min-width:50px;text-align:right;">${valPreview}</span>` : ''}
             </div>
             <div style="display:flex;align-items:center;gap:6px;">
-                ${!slot.locked ? `<button type="button" onclick="window.toggleSimSlotWanted(${idx}); window.__RS_STATE.calcResult = null;" style="background:${slot.active ? 'rgba(56,189,248,0.2)' : '#080d1a'};border:1px solid ${slot.active ? '#38bdf8' : 'rgba(148,163,184,0.25)'};color:${slot.active ? '#38bdf8' : '#64748b'};border-radius:7px;padding:5px 10px;font-family:Consolas,monospace;font-size:0.7rem;font-weight:900;cursor:pointer;">${slot.active ? 'WANTED' : 'ANY'}</button>` : ''}
-                <button type="button" onclick="window.toggleSimSlotLock(${idx}); window.__RS_STATE.calcResult = null;" style="background:${slot.locked ? 'rgba(56,189,248,0.26)' : '#080d1a'};border:1.5px solid ${slot.locked ? '#38bdf8' : 'rgba(148,163,184,0.28)'};color:${slot.locked ? '#ffffff' : '#94a3b8'};border-radius:7px;padding:5px 10px;font-family:Consolas,monospace;font-size:0.7rem;font-weight:900;cursor:pointer;">${slot.locked ? 'LOCKED' : 'UNLOCKED'}</button>
+                ${!slot.locked ? `<button type="button" onclick="window.toggleSimSlotWanted(${idx})" style="background:${slot.active ? 'rgba(56,189,248,0.2)' : '#080d1a'};border:1px solid ${slot.active ? '#38bdf8' : 'rgba(148,163,184,0.25)'};color:${slot.active ? '#38bdf8' : '#64748b'};border-radius:7px;padding:5px 10px;font-family:Consolas,monospace;font-size:0.7rem;font-weight:900;cursor:pointer;">${slot.active ? 'WANTED' : 'ANY'}</button>` : ''}
+                <button type="button" onclick="window.toggleSimSlotLock(${idx})" style="background:${slot.locked ? 'rgba(56,189,248,0.26)' : '#080d1a'};border:1.5px solid ${slot.locked ? '#38bdf8' : 'rgba(148,163,184,0.28)'};color:${slot.locked ? '#ffffff' : '#94a3b8'};border-radius:7px;padding:5px 10px;font-family:Consolas,monospace;font-size:0.7rem;font-weight:900;cursor:pointer;">${slot.locked ? 'LOCKED' : 'UNLOCKED'}</button>
             </div>
         </div>`;
     }).join('');
@@ -545,84 +547,124 @@ window.TOWER_PAGES.slot17 = function renderModuleRerollSimPage({ fullData, raw, 
         </div>`;
     const banPillsHtml = pool.map((p) => {
         const isBanned = activeBans.includes(p.label);
-        return `<button type="button" onclick="window.toggleSimBan('${p.label.replace(/'/g, "\\'")}'); window.__RS_STATE.calcResult = null;" style="background:${isBanned ? 'rgba(248,113,113,0.18)' : '#080d1a'};border:1px solid ${isBanned ? '#f87171' : 'rgba(148,163,184,0.22)'};color:${isBanned ? '#fca5a5' : '#94a3b8'};border-radius:7px;padding:4px 8px;font-size:0.7rem;font-weight:800;cursor:pointer;text-decoration:${isBanned ? 'line-through' : 'none'};">${p.label}</button>`;
+        return `<button type="button" onclick="window.toggleSimBan('${p.label.replace(/'/g, "\\'")}')" style="background:${isBanned ? 'rgba(248,113,113,0.18)' : '#080d1a'};border:1px solid ${isBanned ? '#f87171' : 'rgba(148,163,184,0.22)'};color:${isBanned ? '#fca5a5' : '#94a3b8'};border-radius:7px;padding:4px 8px;font-size:0.7rem;font-weight:800;cursor:pointer;text-decoration:${isBanned ? 'line-through' : 'none'};">${p.label}</button>`;
     }).join('');
 
     const res = st.calcResult;
     const fmtNum = (n) => (typeof fmtVal === 'function' ? fmtVal(n) : Number(n || 0).toLocaleString());
 
-    let resultBoxHtml = `<div style="background:#080d1a;border:1px dashed rgba(56,189,248,0.35);border-radius:10px;padding:14px;color:#94a3b8;font-size:0.78rem;line-height:1.45;text-align:center;">
-        Select the substats &amp; rarities you want on the left (and mark any substats you already have as <strong style="color:#ffffff;">LOCKED</strong>), then click <strong style="color:#38bdf8;">Calculate Shards, Odds &amp; Rolls</strong>.
-    </div>`;
-
-    if (res?.error) {
-        resultBoxHtml = `<div style="background:rgba(248,113,113,0.12);border:1px solid #f87171;border-radius:10px;padding:12px;color:#fca5a5;font-size:0.78rem;font-weight:800;">${res.error}</div>`;
-    } else if (res) {
+    let modalHtml = '';
+    if (st.modalOpen && res && !res.error) {
         const isAnim = Boolean(st.animating);
         const frame = Number(st.animFrame) || 0;
         const rarColor = RARITY_COLORS[st.rarity] || '#38bdf8';
+        const curCap = RARITY_CAPS[st.rarity] || 200;
         const allowedAnimRars = RARITY_ORDER.slice(0, maxRarIdx + 1);
 
-        const activeTargetSlots = st.slots.filter((s) => s.locked || s.active);
-        const cardRowsHtml = activeTargetSlots.map((slot, sIdx) => {
-            const lockThreshold = Math.floor(((sIdx + 1) / Math.max(1, activeTargetSlots.length)) * 15);
-            const isSettled = !isAnim || slot.locked || frame >= lockThreshold;
+        let all7RowsHtml = '';
+        for (let idx = 0; idx < 7; idx++) {
+            const slotObj = st.slots[idx];
+            if (!slotObj) {
+                const reqLv = SLOT_UNLOCK_LEVELS[idx] || 201;
+                all7RowsHtml += `<div style="background:rgba(15,23,42,0.55);border:1px solid rgba(148,163,184,0.16);border-radius:9px;padding:9px 14px;display:flex;justify-content:space-between;align-items:center;font-family:Consolas,monospace;font-size:0.78rem;color:#64748b;">
+                    <span>Slot ${idx + 1}: Locked</span>
+                    <span>Unlock at Lv. ${reqLv}</span>
+                </div>`;
+                continue;
+            }
 
-            let dispName = slot.label;
-            let dispRar = slot.rarity;
+            const lockThreshold = Math.floor(((idx + 1) / Math.max(1, slotCount)) * 15);
+            const isSettled = !isAnim || slotObj.locked || frame >= lockThreshold;
+
+            let dispName = slotObj.label;
+            let dispRar = slotObj.rarity;
             if (!isSettled) {
-                const rndSub = pool[(frame * 3 + sIdx * 7) % pool.length] || { label: slot.label };
+                const rndSub = pool[(frame * 3 + idx * 7) % pool.length] || { label: slotObj.label };
                 dispName = rndSub.label;
-                dispRar = allowedAnimRars[(frame + sIdx) % allowedAnimRars.length] || slot.rarity;
+                dispRar = allowedAnimRars[(frame + idx) % allowedAnimRars.length] || slotObj.rarity;
             }
             const rCol = RARITY_COLORS[dispRar] || '#38bdf8';
             const subMeta = pool.find((p) => p.label === dispName);
             const statVal = subMeta?.valuesByRarity?.[dispRar] || '';
-            const badgeText = slot.locked ? 'LOCKED' : (isSettled ? 'HIT' : 'ROLLING');
+            const prefixTxt = statVal ? `${statVal} ${dispName}` : dispName;
 
-            return `<div style="background:${isSettled ? 'rgba(15,23,42,0.95)' : 'rgba(8,13,26,0.9)'};border:1px solid ${isSettled ? rCol : 'rgba(56,189,248,0.35)'};border-left:3.5px solid ${rCol};border-radius:7px;padding:5px 9px;display:flex;justify-content:space-between;align-items:center;gap:6px;font-family:Consolas,monospace;font-size:0.73rem;">
-                <span style="color:${isSettled ? '#ffffff' : '#94a3b8'};font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${dispName}</span>
-                <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
-                    <span style="color:${rCol};font-weight:900;">${statVal || dispRar}</span>
-                    <span style="background:${isSettled ? 'rgba(56,189,248,0.18)' : 'rgba(148,163,184,0.12)'};color:${isSettled ? '#38bdf8' : '#64748b'};font-size:0.58rem;font-weight:900;padding:1px 5px;border-radius:4px;">${badgeText}</span>
+            all7RowsHtml += `<div style="background:rgba(15,23,42,0.92);border:1.5px solid ${isSettled ? rCol : 'rgba(56,189,248,0.4)'};border-left:4px solid ${rCol};border-radius:9px;padding:8px 12px;display:flex;align-items:center;justify-content:space-between;gap:10px;">
+                <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+                    <span style="background:rgba(15,23,42,0.95);border:1.5px solid ${rCol};color:${rCol};font-family:Consolas,monospace;font-size:0.68rem;font-weight:900;padding:2px 8px;border-radius:6px;text-transform:uppercase;flex-shrink:0;">${dispRar}</span>
+                    <span style="color:#ffffff;font-size:0.86rem;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${prefixTxt}</span>
                 </div>
+                <span style="color:${slotObj.locked ? '#38bdf8' : (isSettled ? '#4ade80' : '#64748b')};font-family:Consolas,monospace;font-size:0.66rem;font-weight:900;flex-shrink:0;">${slotObj.locked ? 'OWNED' : (isSettled ? (slotObj.active ? 'WANTED HIT' : 'ANY') : 'ROLLING...')}</span>
             </div>`;
-        }).join('');
+        }
 
-        const animProgressPct = isAnim ? Math.min(99, Math.round((frame / 18) * 100)) : 100;
-        const dispRolls = isAnim ? Math.round((res.avgRolls * animProgressPct) / 100) : res.avgRolls;
-        const dispShards = isAnim ? Math.round((res.avgShards * animProgressPct) / 100) : res.avgShards;
+        const uniqueBoxHtml = (chosenModObj.unique && chosenModObj.effect) ? `
+            <div style="display:flex;flex-direction:column;gap:8px;">
+                <div style="color:#ffffff;font-size:0.95rem;font-weight:900;text-align:center;">Unique Effect</div>
+                <div style="background:rgba(15,23,42,0.75);border:1.5px solid rgba(56,189,248,0.35);border-radius:11px;padding:12px 16px;color:#e2e8f0;font-size:0.84rem;font-weight:700;line-height:1.45;text-align:center;">${chosenModObj.effect}</div>
+            </div>` : '';
 
-        resultBoxHtml = `
-            <div style="background:linear-gradient(165deg,#091122,#060a14);border:1.5px solid ${isAnim ? '#38bdf8' : rarColor};box-shadow:${isAnim ? '0 0 22px rgba(56,189,248,0.45)' : '0 0 14px rgba(56,189,248,0.18)'};border-radius:12px;padding:11px;display:flex;flex-direction:column;gap:8px;">
-                <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:7px;border-bottom:1px solid rgba(148,163,184,0.14);">
-                    <div style="display:flex;align-items:center;gap:9px;">
-                        <div style="position:relative;width:48px;height:48px;display:flex;align-items:center;justify-content:center;transform:${isAnim ? (frame % 2 === 0 ? 'scale(1.06)' : 'scale(0.98)') : 'scale(1)'};">
+        const animPct = isAnim ? Math.min(99, Math.round((frame / 18) * 100)) : 100;
+        const dispRolls = isAnim ? Math.round((res.avgRolls * animPct) / 100) : res.avgRolls;
+        const dispShards = isAnim ? Math.round((res.avgShards * animPct) / 100) : res.avgShards;
+
+        modalHtml = `<div onclick="if(event.target===this) window.closeSimModal()" style="position:fixed;inset:0;background:rgba(3,7,18,0.82);backdrop-filter:blur(5px);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;">
+            <div style="background:linear-gradient(180deg,#0b1326 0%,#060b18 100%);border:2px solid #38bdf8;border-radius:18px;width:100%;max-width:520px;max-height:92vh;overflow-y:auto;padding:20px 22px;box-shadow:0 25px 70px rgba(0,0,0,0.85);display:flex;flex-direction:column;gap:14px;text-align:left;">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;">
+                    <div style="display:flex;align-items:center;gap:14px;">
+                        <div style="position:relative;width:86px;height:86px;display:flex;align-items:center;justify-content:center;flex-shrink:0;transform:${isAnim ? (frame % 2 === 0 ? 'scale(1.05)' : 'scale(0.98)') : 'scale(1)'};">
                             <img src="${chosenBgImg}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;" onerror="this.style.display='none'">
-                            <img src="${chosenModImg}" alt="${chosenModObj.name}" style="position:relative;width:38px;height:38px;object-fit:contain;z-index:1;" onerror="this.style.display='none'">
+                            <img src="${chosenModImg}" alt="${chosenModObj.name}" style="position:relative;width:68px;height:68px;object-fit:contain;z-index:1;" onerror="this.style.display='none'">
                         </div>
-                        <div><div style="color:#ffffff;font-size:0.86rem;font-weight:900;">${chosenModObj.name}</div><div style="color:${rarColor};font-family:Consolas,monospace;font-size:0.7rem;font-weight:900;">${st.rarity} &bull; Lv.${st.level}</div></div>
+                        <div style="display:flex;flex-direction:column;gap:5px;">
+                            <span style="align-self:flex-start;background:rgba(15,23,42,0.95);border:1.5px solid ${rarColor};color:${rarColor};font-family:Consolas,monospace;font-size:0.72rem;font-weight:900;padding:2px 10px;border-radius:6px;text-transform:uppercase;">${st.rarity}</span>
+                            <div style="color:#ffffff;font-size:1.25rem;font-weight:900;line-height:1.15;">${chosenModObj.name}</div>
+                            <div style="color:#38bdf8;font-family:Consolas,monospace;font-size:0.84rem;font-weight:900;">${chosenTypeObj.statLabel}</div>
+                            <div style="color:#94a3b8;font-size:0.78rem;font-weight:800;">Equipped: <strong style="color:#38bdf8;">Primary</strong></div>
+                        </div>
                     </div>
-                    <span style="background:${isAnim ? 'rgba(56,189,248,0.22)' : 'rgba(74,222,128,0.16)'};border:1px solid ${isAnim ? '#38bdf8' : '#4ade80'};color:${isAnim ? '#38bdf8' : '#4ade80'};font-family:Consolas,monospace;font-size:0.64rem;font-weight:900;padding:3px 8px;border-radius:999px;">${isAnim ? 'REROLLING...' : 'TARGET LOCKED'}</span>
+                    <button type="button" onclick="window.closeSimModal()" style="background:#0f172a;border:1.5px solid rgba(56,189,248,0.45);color:#4ade80;border-radius:8px;width:32px;height:32px;font-size:1rem;font-weight:900;cursor:pointer;flex-shrink:0;">&#10005;</button>
                 </div>
-                <div style="display:flex;flex-direction:column;gap:4px;">${cardRowsHtml}</div>
+                <div style="font-family:Consolas,monospace;font-size:0.9rem;font-weight:900;color:#ffffff;">Lv. <span style="color:#f59e0b;">${st.level}</span><span style="color:#64748b;">/${curCap}</span></div>
+                ${uniqueBoxHtml}
+                <div style="display:flex;flex-direction:column;gap:7px;">
+                    <div style="color:#ffffff;font-size:0.95rem;font-weight:900;text-align:center;">Effects</div>
+                    ${all7RowsHtml}
+                </div>
+                <div style="background:#080d1a;border:1.5px solid rgba(56,189,248,0.35);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;font-family:Consolas,monospace;">
+                    <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center;">
+                        <div><div style="color:#94a3b8;font-size:0.62rem;">NEXT HIT ODDS</div><div style="color:#ffffff;font-size:0.9rem;font-weight:900;">${(firstRollHitOdds * 100).toFixed(3)}%</div></div>
+                        <div><div style="color:#94a3b8;font-size:0.62rem;">AVG ROLLS</div><div style="color:#38bdf8;font-size:0.9rem;font-weight:900;">${dispRolls.toLocaleString()}</div></div>
+                        <div><div style="color:#94a3b8;font-size:0.62rem;">AVG SHARDS</div><div style="color:#38bdf8;font-size:0.9rem;font-weight:900;">${fmtNum(dispShards)}</div></div>
+                    </div>
+                    <div style="display:flex;justify-content:space-between;font-size:0.72rem;color:#94a3b8;padding-top:6px;border-top:1px solid rgba(148,163,184,0.14);">
+                        <span>Median (50%): <strong style="color:#cbd5e1;">${fmtNum(res.medianShards)}</strong></span>
+                        <span>Safe (80%): <strong style="color:#cbd5e1;">${fmtNum(res.p80Shards)}</strong></span>
+                    </div>
+                </div>
             </div>
+        </div>`;
+    }
+    let inlineStatusHtml = `<div style="background:#080d1a;border:1px dashed rgba(56,189,248,0.35);border-radius:10px;padding:14px;color:#94a3b8;font-size:0.78rem;line-height:1.45;text-align:center;">
+        Select the substats &amp; rarities you want on the left (and mark owned slots as <strong style="color:#ffffff;">LOCKED</strong>), then click <strong style="color:#38bdf8;">Calculate Shards, Odds &amp; Rolls</strong> to open the in-game Module Preview &amp; Cost Breakdown.
+    </div>`;
+
+    if (res?.error) {
+        inlineStatusHtml = `<div style="background:rgba(248,113,113,0.12);border:1px solid #f87171;border-radius:10px;padding:12px;color:#fca5a5;font-size:0.78rem;font-weight:800;">${res.error}</div>`;
+    } else if (res) {
+        inlineStatusHtml = `
             <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;font-family:Consolas,monospace;text-align:center;">
                 <div style="background:#080d1a;border:1px solid rgba(56,189,248,0.28);border-radius:9px;padding:8px 6px;"><div style="color:#94a3b8;font-size:0.62rem;">NEXT HIT ODDS</div><div style="color:#ffffff;font-size:0.88rem;font-weight:900;margin-top:2px;">${(firstRollHitOdds * 100).toFixed(3)}%</div></div>
-                <div style="background:#080d1a;border:1px solid rgba(56,189,248,0.28);border-radius:9px;padding:8px 6px;"><div style="color:#94a3b8;font-size:0.62rem;">AVG ROLLS</div><div style="color:#38bdf8;font-size:0.88rem;font-weight:900;margin-top:2px;">${dispRolls.toLocaleString()}</div></div>
-                <div style="background:#080d1a;border:1px solid rgba(56,189,248,0.28);border-radius:9px;padding:8px 6px;"><div style="color:#94a3b8;font-size:0.62rem;">AVG SHARDS</div><div style="color:#38bdf8;font-size:0.88rem;font-weight:900;margin-top:2px;">${fmtNum(dispShards)}</div></div>
+                <div style="background:#080d1a;border:1px solid rgba(56,189,248,0.28);border-radius:9px;padding:8px 6px;"><div style="color:#94a3b8;font-size:0.62rem;">AVG ROLLS</div><div style="color:#38bdf8;font-size:0.88rem;font-weight:900;margin-top:2px;">${res.avgRolls.toLocaleString()}</div></div>
+                <div style="background:#080d1a;border:1px solid rgba(56,189,248,0.28);border-radius:9px;padding:8px 6px;"><div style="color:#94a3b8;font-size:0.62rem;">AVG SHARDS</div><div style="color:#38bdf8;font-size:0.88rem;font-weight:900;margin-top:2px;">${fmtNum(res.avgShards)}</div></div>
             </div>
-            <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;font-family:Consolas,monospace;text-align:center;">
-                <div style="background:#080d1a;border:1px solid rgba(148,163,184,0.22);border-radius:8px;padding:7px 6px;"><div style="color:#94a3b8;font-size:0.6rem;">MEDIAN (50%)</div><div style="color:#cbd5e1;font-size:0.76rem;font-weight:900;margin-top:2px;">${res.medianRolls.toLocaleString()} rolls &bull; ${fmtNum(res.medianShards)}</div></div>
-                <div style="background:#080d1a;border:1px solid rgba(148,163,184,0.22);border-radius:8px;padding:7px 6px;"><div style="color:#94a3b8;font-size:0.6rem;">SAFE BUDGET (80%)</div><div style="color:#cbd5e1;font-size:0.76rem;font-weight:900;margin-top:2px;">${res.p80Rolls.toLocaleString()} rolls &bull; ${fmtNum(res.p80Shards)}</div></div>
-            </div>
-            ${res.affordPct !== null ? `<div style="background:#080d1a;border:1px solid rgba(56,189,248,0.25);border-radius:8px;padding:7px 10px;font-family:Consolas,monospace;font-size:0.73rem;color:#cbd5e1;text-align:center;">Success chance with your <strong style="color:#ffffff;">${userShardsStr}</strong> shards: <strong style="color:#38bdf8;">${res.affordPct}%</strong></div>` : ''}`;
+            <button type="button" onclick="window.calculateSimPlan()" style="background:#080d1a;border:1.5px solid #38bdf8;color:#38bdf8;border-radius:8px;padding:7px 12px;font-size:0.76rem;font-weight:900;cursor:pointer;">Re-Open Module Popup &amp; Replay Animation</button>`;
     }
+
     const rightColHtml = `
         <div style="display:flex;flex-direction:column;gap:10px;text-align:left;">
             <div style="background:#0f172a;border:1.5px solid rgba(56,189,248,0.32);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px;">
-                <div style="color:#ffffff;font-size:0.88rem;font-weight:900;">Calculation Results (${wantedSlots.length} Wanted Substat${wantedSlots.length === 1 ? '' : 's'})</div>
-                ${resultBoxHtml}
+                <div style="color:#ffffff;font-size:0.88rem;font-weight:900;">Calculation Summary (${wantedSlots.length} Wanted Substat${wantedSlots.length === 1 ? '' : 's'})</div>
+                ${inlineStatusHtml}
             </div>
             <div style="background:#0f172a;border:1.5px solid rgba(56,189,248,0.32);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px;flex:1;">
                 <div style="display:flex;justify-content:space-between;align-items:center;"><span style="color:#ffffff;font-size:0.84rem;font-weight:900;">Substat Bans (${st.type})</span><span style="color:#38bdf8;font-family:Consolas,monospace;font-size:0.74rem;font-weight:900;">${activeBans.length} / ${banCap} Lab Slots</span></div>
@@ -630,7 +672,7 @@ window.TOWER_PAGES.slot17 = function renderModuleRerollSimPage({ fullData, raw, 
             </div>
         </div>`;
 
-    return `<div style="background:linear-gradient(180deg,rgba(15,23,42,0.92),rgba(11,18,34,0.94));border:1px solid rgba(56,189,248,0.35);border-top:3px solid #38bdf8;border-radius:18px;padding:clamp(18px,2.4vw,26px);box-shadow:0 22px 55px rgba(0,0,0,0.65);display:flex;flex-direction:column;gap:12px;">
+    return `${modalHtml}<div style="background:linear-gradient(180deg,rgba(15,23,42,0.92),rgba(11,18,34,0.94));border:1px solid rgba(56,189,248,0.35);border-top:3px solid #38bdf8;border-radius:18px;padding:clamp(18px,2.4vw,26px);box-shadow:0 22px 55px rgba(0,0,0,0.65);display:flex;flex-direction:column;gap:12px;">
         <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;padding-bottom:12px;border-bottom:1px solid rgba(148,163,184,0.14);flex-shrink:0;text-align:left;">
             <div style="display:flex;align-items:center;gap:12px;"><button type="button" onclick="window.setSimStep('config')" style="background:#0f172a;border:1.5px solid #38bdf8;color:#38bdf8;border-radius:9px;padding:7px 12px;font-size:0.78rem;font-weight:900;cursor:pointer;">&larr; Setup</button><div style="position:relative;width:44px;height:44px;display:flex;align-items:center;justify-content:center;"><img src="${chosenBgImg}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;" onerror="this.style.display='none'"><img src="${chosenModImg}" alt="${chosenModObj.name}" style="position:relative;width:36px;height:36px;object-fit:contain;z-index:1;" onerror="this.style.display='none'"></div><div><div style="color:#38bdf8;font-size:0.7rem;font-weight:800;letter-spacing:1.3px;text-transform:uppercase;">${chosenModObj.name} &bull; ${st.rarity} &bull; Lv.${st.level} (${slotCount} Slots)</div><h2 style="color:#ffffff;font-size:1.4rem;font-weight:900;margin:0;">Substats, Odds &amp; Reroll Cost</h2></div></div>
             <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-family:Consolas,monospace;font-size:0.76rem;font-weight:900;"><span style="background:#0f172a;border:1px solid rgba(56,189,248,0.32);color:#cbd5e1;padding:6px 11px;border-radius:8px;">Your Shards: <strong style="color:#38bdf8;">${userShardsStr}</strong></span><span style="background:#0f172a;border:1px solid rgba(56,189,248,0.32);color:#cbd5e1;padding:6px 11px;border-radius:8px;">Current Roll Cost: <strong style="color:#38bdf8;">${finalCostPerRoll.toLocaleString()}</strong>${rerollDiscPct > 0 ? ` (-${rerollDiscPct.toFixed(0)}%)` : ''}</span></div>
