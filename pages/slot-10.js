@@ -298,7 +298,7 @@ window.TOWER_PAGES.slot10 = function renderLabPriorityPage({ fullData, raw, svgs
 
     const renderBoostBtn = (m) => {
         const active = cellMult === m;
-        return `<button type="button" onclick="window.setLabPrioCellMult(${m})" style="background:${active ? 'rgba(56,189,248,0.22)' : '#0f172a'};border:1.5px solid ${active ? '#38bdf8' : 'rgba(148,163,184,0.25)'};color:${active ? '#ffffff' : '#94a3b8'};border-radius:6px;padding:4px 0;width:42px;text-align:center;font-family:Consolas,monospace;font-size:0.74rem;font-weight:900;cursor:pointer;">${m}</button>`;
+        return `<button type="button" onclick="window.setLabPrioCellMult(${m})" style="background:${active ? 'rgba(56,189,248,0.22)' : '#0f172a'};border:1.5px solid ${active ? '#38bdf8' : 'rgba(148,163,184,0.25)'};color:${active ? '#ffffff' : '#94a3b8'};border-radius:6px;padding:4px 0;width:42px;text-align:center;font-family:Consolas,monospace;font-size:0.74rem;font-weight:900;cursor:pointer;">${m}x</button>`;
     };
 
     const offActive = cellMult === 1;
@@ -322,7 +322,7 @@ window.TOWER_PAGES.slot10 = function renderLabPriorityPage({ fullData, raw, svgs
             <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;"><span style="color:#94a3b8;font-size:0.74rem;font-weight:900;margin-right:2px;">FOCUS:</span>${focusButtonsHtml}</div>
             <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
                 <div style="background:#080d1a;border:1px solid rgba(56,189,248,0.28);border-radius:10px;padding:6px 10px;display:flex;align-items:center;gap:10px;">
-                    <span style="color:#94a3b8;font-size:0.74rem;font-weight:900;white-space:nowrap;">Lab Speed Multiplier:</span>
+                    <span style="color:#94a3b8;font-size:0.74rem;font-weight:900;line-height:1.2;text-align:right;">Lab Speed<br>Multiplier:</span>
                     <div style="display:flex;align-items:stretch;gap:5px;">
                         ${offBtnHtml}
                         <div style="display:flex;flex-direction:column;gap:4px;">
