@@ -96,21 +96,6 @@ window.TOWER_PAGES.slot10 = function renderLabPriorityPage({ fullData, raw, svgs
         return { lv, maxLv, maxed };
     };
 
-    const wallLab = labsList.find((l) => l && (l.slug === 'wall' || /^the wall$/i.test(String(l.displayName || ''))));
-    const hasWallUnlocked = Number(wallLab?.level || 0) > 0;
-
-    const isLabUnlockedSafe = (lab) => {
-        if (lab.isUnlocked === false) return false;
-    const getDisplayLevels = (l) => {
-        const rawLv = Math.max(0, Number(l?.level) || 0);
-        const rawMax = Math.max(0, Number(l?.maxLevel) || 0);
-        const isMastery = String(l?.category || '') === 'Card Masteries';
-        const maxLv = (isMastery && rawMax === 10) ? 9 : rawMax;
-        const lv = maxLv > 0 ? Math.min(rawLv, maxLv) : rawLv;
-        const maxed = Boolean(l?.isMaxed) || (maxLv > 0 && lv >= maxLv);
-        return { lv, maxLv, maxed };
-    };
-
     const wallLab = labsList.find((l) => l && (l.slug === 'wall' || /^the wall$/i.test(String(l.displayName || '').trim())));
     const hasWallUnlocked = Number(wallLab?.level || 0) > 0;
 
@@ -165,7 +150,6 @@ window.TOWER_PAGES.slot10 = function renderLabPriorityPage({ fullData, raw, svgs
     const totalSpeedMult = (1 + labSpeedLv * 0.02) * (1 + relicLabSpeedPct / 100) * (1 + vaultLabSpeedPct / 100) * cellMult;
     const coinCostMult = Math.max(0.1, (1 - labDiscLv * 0.003) * (1 - vaultLabDiscPct / 100));
 
-    // Labs die in het spel NIET door Lab Coin Discount verlaagd worden (1-level / special unlocks)
     const UNDISCOUNTED_LAB_RE = /^(extra_black_hole|second_wind_blast|workshop_enhancements|card_presets|buy_multiplier|more_round_stats|target_priority|workshop_respec|reroll_daily_mission|ban_perks|first_perk_choice|auto_pick_perks|auto_pick_ranking|extra_orb_adjuster|inner_mine_stun|missiles_explosion|swamp_stun|black_hole_disable_ranged_enemies|chain_lightning_shock)$/i;
 
     const parseDurSec = (str) => {
@@ -185,7 +169,6 @@ window.TOWER_PAGES.slot10 = function renderLabPriorityPage({ fullData, raw, svgs
         if (h > 0) return `${h}h ${m}m`;
         return `${Math.max(1, m)}m`;
     };
-
     const PRIORITY_RULES = [
         { re: /^(lab_speed|lab speed|labs speed)$/i, tag: 'CORE', scores: { balanced: 100, econ: 96, health: 96, damage: 96 }, why: 'Permanent speed multiplier for every future research.' },
         { re: /^(game_speed|game speed)$/i, tag: 'CORE', scores: { balanced: 99, econ: 99, health: 95, damage: 95 }, why: 'Directly increases real-time Coins, Cells, and waves per hour.' },
@@ -241,7 +224,8 @@ window.TOWER_PAGES.slot10 = function renderLabPriorityPage({ fullData, raw, svgs
         const finalScore = baseScore + urgencyBonus + contextBonus;
 
         const tier = finalScore >= 96 ? 'S-TIER' : (finalScore >= 89 ? 'A-TIER' : 'B-TIER');
-        const adjCost = Math.round((Number(lab.nextCost) || 0) * coinCostMult);
+        const applyDisc = !UNDISCOUNTED_LAB_RE.test(slugStr) && maxLv > 1;
+        const adjCost = Math.round((Number(lab.nextCost) || 0) * (applyDisc ? coinCostMult : 1));
         const rawSec = parseDurSec(lab.nextDuration);
         const realTimeStr = rawSec > 0 ? fmtRealTime(rawSec) : '—';
         const costStr = adjCost > 0 && typeof fmtVal === 'function' ? fmtVal(adjCost) : (adjCost > 0 ? adjCost.toLocaleString() : '—');
@@ -318,6 +302,8 @@ window.TOWER_PAGES.slot10 = function renderLabPriorityPage({ fullData, raw, svgs
         return `<button type="button" onclick="window.setLabPrioCellMult(${m})" style="background:${active ? 'rgba(74,222,128,0.2)' : '#0f172a'};border:1.5px solid ${active ? '#4ade80' : 'rgba(148,163,184,0.25)'};color:${active ? '#ffffff' : '#94a3b8'};border-radius:8px;padding:5px 10px;font-family:Consolas,monospace;font-size:0.74rem;font-weight:900;cursor:pointer;">${m}x</button>`;
     }).join('');
 
+    const totalDiscPctStr = ((1 - coinCostMult) * 100).toFixed(1);
+
     return `<div style="background:linear-gradient(180deg,rgba(15,23,42,0.92),rgba(11,18,34,0.94));border:1px solid rgba(56,189,248,0.35);border-top:3px solid #38bdf8;border-radius:18px;padding:clamp(18px,2.4vw,26px);box-shadow:0 22px 55px rgba(0,0,0,0.65);display:flex;flex-direction:column;gap:12px;">
         <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;padding-bottom:12px;border-bottom:1px solid rgba(148,163,184,0.14);flex-shrink:0;text-align:left;">
             <div style="display:flex;align-items:center;gap:12px;">${svgs?.SVG_TOWER || ''}<div><div style="color:#38bdf8;font-size:0.7rem;font-weight:800;letter-spacing:1.3px;text-transform:uppercase;">Path to Max &bull;</div><h2 style="color:#ffffff;font-size:1.5rem;font-weight:900;margin:0;">Lab Priority</h2></div></div>
@@ -326,6 +312,7 @@ window.TOWER_PAGES.slot10 = function renderLabPriorityPage({ fullData, raw, svgs
                 <span style="background:rgba(192,132,252,0.12);border:1px solid rgba(192,132,252,0.35);color:#e9d5ff;padding:5px 10px;border-radius:8px;">Push: T${highestPushTier} &rarr; T${nextPushTier}</span>
                 <span style="background:${facesFleets ? 'rgba(244,114,182,0.16)' : 'rgba(148,163,184,0.1)'};border:1px solid ${facesFleets ? '#f472b6' : 'rgba(148,163,184,0.3)'};color:${facesFleets ? '#f9a8d4' : '#94a3b8'};padding:5px 10px;border-radius:8px;">Fleets (T14+): ${facesFleets ? 'ACTIVE' : 'NOT YET'}</span>
                 <span style="background:rgba(56,189,248,0.12);border:1px solid rgba(56,189,248,0.35);color:#7dd3fc;padding:5px 10px;border-radius:8px;">Speed: ${totalSpeedMult.toFixed(2)}x</span>
+                <span style="background:rgba(74,222,128,0.12);border:1px solid rgba(74,222,128,0.35);color:#86efac;padding:5px 10px;border-radius:8px;">Disc: -${totalDiscPctStr}%</span>
             </div>
         </div>
         <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;flex-shrink:0;">
