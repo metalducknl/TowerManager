@@ -101,6 +101,21 @@ window.TOWER_PAGES.slot10 = function renderLabPriorityPage({ fullData, raw, svgs
 
     const isLabUnlockedSafe = (lab) => {
         if (lab.isUnlocked === false) return false;
+    const getDisplayLevels = (l) => {
+        const rawLv = Math.max(0, Number(l?.level) || 0);
+        const rawMax = Math.max(0, Number(l?.maxLevel) || 0);
+        const isMastery = String(l?.category || '') === 'Card Masteries';
+        const maxLv = (isMastery && rawMax === 10) ? 9 : rawMax;
+        const lv = maxLv > 0 ? Math.min(rawLv, maxLv) : rawLv;
+        const maxed = Boolean(l?.isMaxed) || (maxLv > 0 && lv >= maxLv);
+        return { lv, maxLv, maxed };
+    };
+
+    const wallLab = labsList.find((l) => l && (l.slug === 'wall' || /^the wall$/i.test(String(l.displayName || '').trim())));
+    const hasWallUnlocked = Number(wallLab?.level || 0) > 0;
+
+    const isLabUnlockedSafe = (lab) => {
+        if (lab.isUnlocked === false) return false;
         const { lv } = getDisplayLevels(lab);
         if (lv > 0 || activeResearchSet.has(Number(lab.index))) return true;
         const slugStr = String(lab.slug || '');
@@ -117,9 +132,9 @@ window.TOWER_PAGES.slot10 = function renderLabPriorityPage({ fullData, raw, svgs
         return true;
     };
 
-    const getLab = (re) => labsList.find((l) => l && re.test(`${l.slug || ''} ${l.displayName || ''}`)) || null;
-    const labSpeedLv = Number(getLab(/^(lab_speed|lab speed|labs speed)$/i)?.level) || 0;
-    const labDiscLv = Number(getLab(/^(labs?_coin_discount|labs? coin discount)$/i)?.level) || 0;
+    const findExactLab = (slugRe, nameRe) => labsList.find((l) => l && (slugRe.test(String(l.slug || '').trim()) || nameRe.test(String(l.displayName || '').trim()))) || null;
+    const labSpeedLv = Number(findExactLab(/^labs?_speed$/i, /^labs? speed$/i)?.level) || 0;
+    const labDiscLv = Number(findExactLab(/^labs?_coin_discount$/i, /^labs? coin discount$/i)?.level) || 0;
 
     let relicLabSpeedPct = 0;
     const relicsArr = Array.isArray(sdk.relics?.relics) ? sdk.relics.relics : [];
@@ -130,9 +145,28 @@ window.TOWER_PAGES.slot10 = function renderLabPriorityPage({ fullData, raw, svgs
         }
     }
 
+    let vaultLabSpeedPct = 0;
+    let vaultLabDiscPct = 0;
+    const allVaultNodes = [...(Array.isArray(sdk.vault?.harmonyNodes) ? sdk.vault.harmonyNodes : []), ...(Array.isArray(sdk.vault?.powerNodes) ? sdk.vault.powerNodes : [])];
+    for (const node of allVaultNodes) {
+        if (!node || !node.unlocked) continue;
+        const nName = String(node.name || '');
+        if (/lab\s*speed|research\s*speed/i.test(nName)) {
+            const m = nName.match(/([\d.]+)%/);
+            if (m) vaultLabSpeedPct += parseFloat(m) || 0;
+        }
+        if (/lab.*discount|research.*discount/i.test(nName)) {
+            const m = nName.match(/([\d.]+)%/);
+            if (m) vaultLabDiscPct += parseFloat(m) || 0;
+        }
+    }
+
     const cellMult = Number(window.__LP_CELL_MULT) || 1;
-    const totalSpeedMult = (1 + labSpeedLv * 0.02) * (1 + relicLabSpeedPct / 100) * cellMult;
-    const coinCostMult = Math.max(0.1, 1 - labDiscLv * 0.003);
+    const totalSpeedMult = (1 + labSpeedLv * 0.02) * (1 + relicLabSpeedPct / 100) * (1 + vaultLabSpeedPct / 100) * cellMult;
+    const coinCostMult = Math.max(0.1, (1 - labDiscLv * 0.003) * (1 - vaultLabDiscPct / 100));
+
+    // Labs die in het spel NIET door Lab Coin Discount verlaagd worden (1-level / special unlocks)
+    const UNDISCOUNTED_LAB_RE = /^(extra_black_hole|second_wind_blast|workshop_enhancements|card_presets|buy_multiplier|more_round_stats|target_priority|workshop_respec|reroll_daily_mission|ban_perks|first_perk_choice|auto_pick_perks|auto_pick_ranking|extra_orb_adjuster|inner_mine_stun|missiles_explosion|swamp_stun|black_hole_disable_ranged_enemies|chain_lightning_shock)$/i;
 
     const parseDurSec = (str) => {
         if (!str) return 0;
@@ -151,6 +185,7 @@ window.TOWER_PAGES.slot10 = function renderLabPriorityPage({ fullData, raw, svgs
         if (h > 0) return `${h}h ${m}m`;
         return `${Math.max(1, m)}m`;
     };
+
     const PRIORITY_RULES = [
         { re: /^(lab_speed|lab speed|labs speed)$/i, tag: 'CORE', scores: { balanced: 100, econ: 96, health: 96, damage: 96 }, why: 'Permanent speed multiplier for every future research.' },
         { re: /^(game_speed|game speed)$/i, tag: 'CORE', scores: { balanced: 99, econ: 99, health: 95, damage: 95 }, why: 'Directly increases real-time Coins, Cells, and waves per hour.' },
