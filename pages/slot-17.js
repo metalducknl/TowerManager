@@ -13,7 +13,7 @@ window.TOWER_PAGES.slot17 = function renderModuleRerollSimPage({ fullData, raw, 
     ];
 
     const MODULES_BY_TYPE = {
-        Cannon: [onst runMonteCarloPlan =
+        Cannon: [
             { name: 'Astral Deliverance', icon: 'cannon/u/ad.png', unique: true },
             { name: 'Being Annihilator', icon: 'cannon/u/ba.png', unique: true },
             { name: 'Death Penalty', icon: 'cannon/u/dp.png', unique: true },
@@ -148,7 +148,9 @@ window.TOWER_PAGES.slot17 = function renderModuleRerollSimPage({ fullData, raw, 
             slots: [],
             bans: { Cannon: [], Armor: [], Generator: [], Core: [] },
             initializedBans: false,
-            calcResult: null
+            calcResult: null,
+            animating: false,
+            animFrame: 0
         };
     }
     const st = window.__RS_STATE;
@@ -177,7 +179,13 @@ window.TOWER_PAGES.slot17 = function renderModuleRerollSimPage({ fullData, raw, 
         if (typeof renderActivePage === 'function' && Number(ACTIVE_SLOT) === 17) renderActivePage(17);
     };
 
-    window.setSimStep = (nextStep) => { st.step = nextStep; syncSlotsArray(); rerenderSim(); };
+    window.setSimStep = (nextStep) => {
+        if (window.__RS_ANIM_TIMER) clearInterval(window.__RS_ANIM_TIMER);
+        st.animating = false;
+        st.step = nextStep;
+        syncSlotsArray();
+        rerenderSim();
+    };
 
     window.pickSimType = (newType) => {
         st.type = newType;
@@ -185,6 +193,7 @@ window.TOWER_PAGES.slot17 = function renderModuleRerollSimPage({ fullData, raw, 
         st.moduleName = firstMod ? firstMod.name : newType;
         st.slots = [];
         st.calcResult = null;
+        st.animating = false;
         st.step = 'module';
         syncSlotsArray();
         rerenderSim();
@@ -195,6 +204,7 @@ window.TOWER_PAGES.slot17 = function renderModuleRerollSimPage({ fullData, raw, 
         const modObj = (MODULES_BY_TYPE[st.type] || []).find((m) => m.name === modName);
         if (modObj?.unique && RARITY_ORDER.indexOf(st.rarity) < 2) st.rarity = 'Epic';
         st.calcResult = null;
+        st.animating = false;
         st.step = 'config';
         syncSlotsArray();
         rerenderSim();
@@ -207,6 +217,7 @@ window.TOWER_PAGES.slot17 = function renderModuleRerollSimPage({ fullData, raw, 
         const maxIdx = RARITY_ORDER.indexOf(newRar);
         st.slots.forEach((s) => { if (RARITY_ORDER.indexOf(s.rarity) > maxIdx) s.rarity = newRar; });
         st.calcResult = null;
+        st.animating = false;
         syncSlotsArray();
         rerenderSim();
     };
@@ -215,6 +226,7 @@ window.TOWER_PAGES.slot17 = function renderModuleRerollSimPage({ fullData, raw, 
         const maxCap = RARITY_CAPS[st.rarity] || 200;
         st.level = Math.max(1, Math.min(maxCap, Number(newLv) || 1));
         st.calcResult = null;
+        st.animating = false;
         syncSlotsArray();
         rerenderSim();
     };
@@ -226,6 +238,7 @@ window.TOWER_PAGES.slot17 = function renderModuleRerollSimPage({ fullData, raw, 
         s.locked = !s.locked;
         if (s.locked) s.active = false;
         st.calcResult = null;
+        st.animating = false;
         rerenderSim();
     };
 
@@ -234,15 +247,16 @@ window.TOWER_PAGES.slot17 = function renderModuleRerollSimPage({ fullData, raw, 
         if (!s || s.locked) return;
         s.active = !s.active;
         st.calcResult = null;
+        st.animating = false;
         rerenderSim();
     };
 
     window.setSimSlotSubstat = (slotIdx, newLabel) => {
-        if (st.slots[slotIdx]) { st.slots[slotIdx].label = newLabel; st.calcResult = null; rerenderSim(); }
+        if (st.slots[slotIdx]) { st.slots[slotIdx].label = newLabel; st.calcResult = null; st.animating = false; rerenderSim(); }
     };
 
     window.setSimSlotRarity = (slotIdx, newRar) => {
-        if (st.slots[slotIdx]) { st.slots[slotIdx].rarity = newRar; st.calcResult = null; rerenderSim(); }
+        if (st.slots[slotIdx]) { st.slots[slotIdx].rarity = newRar; st.calcResult = null; st.animating = false; rerenderSim(); }
     };
 
     window.toggleSimBan = (subLabel) => {
@@ -257,6 +271,7 @@ window.TOWER_PAGES.slot17 = function renderModuleRerollSimPage({ fullData, raw, 
         }
         st.bans[st.type] = curBans;
         st.calcResult = null;
+        st.animating = false;
         rerenderSim();
     };
     const runMonteCarloPlan = (wantedList, initialLockedLabels, bannedLabels, maxRarIdx, openSlotCount) => {
@@ -273,11 +288,8 @@ window.TOWER_PAGES.slot17 = function renderModuleRerollSimPage({ fullData, raw, 
                 .reduce((sum, rk) => sum + (RARITY_WEIGHTS[rk] || 0), 0) / Math.max(0.0001, totalW);
         };
 
-        // Exacte stapsgewijze verwachtingswaarde (elke hit verhoogt het aantal locked slots & de prijs per rol)
         const basePoolCount = Math.max(1, pool.filter((p) => !bannedSet.has(p.label)).length);
         const items = wantedList.map((w) => ({ label: w.label, pRar: rarProbGe(w.rarity) }));
-
-        // Sorteer van hoogste naar laagste kans (optimale roll-volgorde in-game: eerst de makkelijkste/goedkoopste rollen, daarna vastzetten)
         items.sort((a, b) => b.pRar - a.pRar);
 
         let totalAvgRolls = 0;
@@ -291,7 +303,6 @@ window.TOWER_PAGES.slot17 = function renderModuleRerollSimPage({ fullData, raw, 
             const stepCost = Math.round((REROLL_COSTS[curLocked] || 3000) * rerollCostMult);
             const availSubs = Math.max(1, basePoolCount - curLocked);
 
-            // Kans om in 1 rol minstens 1 van de nog gezochte substats te raken
             const remainingItems = items.slice(step);
             let sumSingleProb = 0;
             for (const it of remainingItems) {
@@ -328,7 +339,6 @@ window.TOWER_PAGES.slot17 = function renderModuleRerollSimPage({ fullData, raw, 
             affordPct
         };
     };
-
     window.calculateSimPlan = () => {
         const maxRarIdx = RARITY_ORDER.indexOf(st.rarity);
         const activeBans = st.bans[st.type] || [];
@@ -338,12 +348,36 @@ window.TOWER_PAGES.slot17 = function renderModuleRerollSimPage({ fullData, raw, 
 
         if (wantedList.length === 0) {
             st.calcResult = { error: 'Mark at least 1 unlocked substat slot as WANTED before calculating.' };
-        } else if (wantedList.length > openSlotCount) {
-            st.calcResult = { error: 'Too many WANTED substats for the number of open slots.' };
-        } else {
-            st.calcResult = runMonteCarloPlan(wantedList, lockedLabels, activeBans, maxRarIdx, openSlotCount);
+            rerenderSim();
+            return;
         }
+        if (wantedList.length > openSlotCount) {
+            st.calcResult = { error: 'Too many WANTED substats for the number of open slots.' };
+            rerenderSim();
+            return;
+        }
+
+        const finalStats = runMonteCarloPlan(wantedList, lockedLabels, activeBans, maxRarIdx, openSlotCount);
+        st.calcResult = finalStats;
+        st.animating = true;
+        st.animFrame = 0;
+
+        if (window.__RS_ANIM_TIMER) clearInterval(window.__RS_ANIM_TIMER);
         rerenderSim();
+
+        const totalFrames = 18;
+        window.__RS_ANIM_TIMER = setInterval(() => {
+            if (!window.__RS_STATE || Number(ACTIVE_SLOT) !== 17) {
+                clearInterval(window.__RS_ANIM_TIMER);
+                return;
+            }
+            window.__RS_STATE.animFrame += 1;
+            if (window.__RS_STATE.animFrame >= totalFrames) {
+                window.__RS_STATE.animating = false;
+                clearInterval(window.__RS_ANIM_TIMER);
+            }
+            rerenderSim();
+        }, 60);
     };
 
     const pool = getPoolForType(st.type);
@@ -489,13 +523,13 @@ window.TOWER_PAGES.slot17 = function renderModuleRerollSimPage({ fullData, raw, 
         return `<div style="background:#0f172a;border:1.5px solid ${slot.locked ? '#38bdf8' : (slot.active ? 'rgba(56,189,248,0.45)' : 'rgba(148,163,184,0.2)')};border-left:4px solid ${rCol};border-radius:10px;padding:9px 12px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
             <div style="display:flex;align-items:center;gap:8px;flex:1;min-width:220px;">
                 <span style="color:#64748b;font-family:Consolas,monospace;font-size:0.74rem;font-weight:900;">#${idx + 1}</span>
-                <select onchange="window.setSimSlotSubstat(${idx}, this.value)" style="background:#080d1a;border:1px solid rgba(148,163,184,0.28);border-radius:7px;padding:5px 8px;color:#ffffff;font-size:0.8rem;font-weight:800;flex:1;min-width:145px;">${subOptions}</select>
-                <select onchange="window.setSimSlotRarity(${idx}, this.value)" style="background:#080d1a;border:1px solid ${rCol};border-radius:7px;padding:5px 8px;color:${rCol};font-size:0.76rem;font-weight:900;">${rarOptions}</select>
+                <select onchange="window.setSimSlotSubstat(${idx}, this.value); window.__RS_STATE.calcResult = null;" style="background:#080d1a;border:1px solid rgba(148,163,184,0.28);border-radius:7px;padding:5px 8px;color:#ffffff;font-size:0.8rem;font-weight:800;flex:1;min-width:145px;">${subOptions}</select>
+                <select onchange="window.setSimSlotRarity(${idx}, this.value); window.__RS_STATE.calcResult = null;" style="background:#080d1a;border:1px solid ${rCol};border-radius:7px;padding:5px 8px;color:${rCol};font-size:0.76rem;font-weight:900;">${rarOptions}</select>
                 ${valPreview ? `<span style="color:${rCol};font-family:Consolas,monospace;font-size:0.8rem;font-weight:900;min-width:50px;text-align:right;">${valPreview}</span>` : ''}
             </div>
             <div style="display:flex;align-items:center;gap:6px;">
-                ${!slot.locked ? `<button type="button" onclick="window.toggleSimSlotWanted(${idx})" style="background:${slot.active ? 'rgba(56,189,248,0.2)' : '#080d1a'};border:1px solid ${slot.active ? '#38bdf8' : 'rgba(148,163,184,0.25)'};color:${slot.active ? '#38bdf8' : '#64748b'};border-radius:7px;padding:5px 10px;font-family:Consolas,monospace;font-size:0.7rem;font-weight:900;cursor:pointer;">${slot.active ? 'WANTED' : 'ANY'}</button>` : ''}
-                <button type="button" onclick="window.toggleSimSlotLock(${idx})" style="background:${slot.locked ? 'rgba(56,189,248,0.26)' : '#080d1a'};border:1.5px solid ${slot.locked ? '#38bdf8' : 'rgba(148,163,184,0.28)'};color:${slot.locked ? '#ffffff' : '#94a3b8'};border-radius:7px;padding:5px 10px;font-family:Consolas,monospace;font-size:0.7rem;font-weight:900;cursor:pointer;">${slot.locked ? 'LOCKED' : 'UNLOCKED'}</button>
+                ${!slot.locked ? `<button type="button" onclick="window.toggleSimSlotWanted(${idx}); window.__RS_STATE.calcResult = null;" style="background:${slot.active ? 'rgba(56,189,248,0.2)' : '#080d1a'};border:1px solid ${slot.active ? '#38bdf8' : 'rgba(148,163,184,0.25)'};color:${slot.active ? '#38bdf8' : '#64748b'};border-radius:7px;padding:5px 10px;font-family:Consolas,monospace;font-size:0.7rem;font-weight:900;cursor:pointer;">${slot.active ? 'WANTED' : 'ANY'}</button>` : ''}
+                <button type="button" onclick="window.toggleSimSlotLock(${idx}); window.__RS_STATE.calcResult = null;" style="background:${slot.locked ? 'rgba(56,189,248,0.26)' : '#080d1a'};border:1.5px solid ${slot.locked ? '#38bdf8' : 'rgba(148,163,184,0.28)'};color:${slot.locked ? '#ffffff' : '#94a3b8'};border-radius:7px;padding:5px 10px;font-family:Consolas,monospace;font-size:0.7rem;font-weight:900;cursor:pointer;">${slot.locked ? 'LOCKED' : 'UNLOCKED'}</button>
             </div>
         </div>`;
     }).join('');
@@ -511,7 +545,7 @@ window.TOWER_PAGES.slot17 = function renderModuleRerollSimPage({ fullData, raw, 
         </div>`;
     const banPillsHtml = pool.map((p) => {
         const isBanned = activeBans.includes(p.label);
-        return `<button type="button" onclick="window.toggleSimBan('${p.label.replace(/'/g, "\\'")}')" style="background:${isBanned ? 'rgba(248,113,113,0.18)' : '#080d1a'};border:1px solid ${isBanned ? '#f87171' : 'rgba(148,163,184,0.22)'};color:${isBanned ? '#fca5a5' : '#94a3b8'};border-radius:7px;padding:4px 8px;font-size:0.7rem;font-weight:800;cursor:pointer;text-decoration:${isBanned ? 'line-through' : 'none'};">${p.label}</button>`;
+        return `<button type="button" onclick="window.toggleSimBan('${p.label.replace(/'/g, "\\'")}'); window.__RS_STATE.calcResult = null;" style="background:${isBanned ? 'rgba(248,113,113,0.18)' : '#080d1a'};border:1px solid ${isBanned ? '#f87171' : 'rgba(148,163,184,0.22)'};color:${isBanned ? '#fca5a5' : '#94a3b8'};border-radius:7px;padding:4px 8px;font-size:0.7rem;font-weight:800;cursor:pointer;text-decoration:${isBanned ? 'line-through' : 'none'};">${p.label}</button>`;
     }).join('');
 
     const res = st.calcResult;
@@ -524,19 +558,66 @@ window.TOWER_PAGES.slot17 = function renderModuleRerollSimPage({ fullData, raw, 
     if (res?.error) {
         resultBoxHtml = `<div style="background:rgba(248,113,113,0.12);border:1px solid #f87171;border-radius:10px;padding:12px;color:#fca5a5;font-size:0.78rem;font-weight:800;">${res.error}</div>`;
     } else if (res) {
+        const isAnim = Boolean(st.animating);
+        const frame = Number(st.animFrame) || 0;
+        const rarColor = RARITY_COLORS[st.rarity] || '#38bdf8';
+        const allowedAnimRars = RARITY_ORDER.slice(0, maxRarIdx + 1);
+
+        const activeTargetSlots = st.slots.filter((s) => s.locked || s.active);
+        const cardRowsHtml = activeTargetSlots.map((slot, sIdx) => {
+            const lockThreshold = Math.floor(((sIdx + 1) / Math.max(1, activeTargetSlots.length)) * 15);
+            const isSettled = !isAnim || slot.locked || frame >= lockThreshold;
+
+            let dispName = slot.label;
+            let dispRar = slot.rarity;
+            if (!isSettled) {
+                const rndSub = pool[(frame * 3 + sIdx * 7) % pool.length] || { label: slot.label };
+                dispName = rndSub.label;
+                dispRar = allowedAnimRars[(frame + sIdx) % allowedAnimRars.length] || slot.rarity;
+            }
+            const rCol = RARITY_COLORS[dispRar] || '#38bdf8';
+            const subMeta = pool.find((p) => p.label === dispName);
+            const statVal = subMeta?.valuesByRarity?.[dispRar] || '';
+            const badgeText = slot.locked ? 'LOCKED' : (isSettled ? 'HIT' : 'ROLLING');
+
+            return `<div style="background:${isSettled ? 'rgba(15,23,42,0.95)' : 'rgba(8,13,26,0.9)'};border:1px solid ${isSettled ? rCol : 'rgba(56,189,248,0.35)'};border-left:3.5px solid ${rCol};border-radius:7px;padding:5px 9px;display:flex;justify-content:space-between;align-items:center;gap:6px;font-family:Consolas,monospace;font-size:0.73rem;">
+                <span style="color:${isSettled ? '#ffffff' : '#94a3b8'};font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${dispName}</span>
+                <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+                    <span style="color:${rCol};font-weight:900;">${statVal || dispRar}</span>
+                    <span style="background:${isSettled ? 'rgba(56,189,248,0.18)' : 'rgba(148,163,184,0.12)'};color:${isSettled ? '#38bdf8' : '#64748b'};font-size:0.58rem;font-weight:900;padding:1px 5px;border-radius:4px;">${badgeText}</span>
+                </div>
+            </div>`;
+        }).join('');
+
+        const animProgressPct = isAnim ? Math.min(99, Math.round((frame / 18) * 100)) : 100;
+        const dispRolls = isAnim ? Math.round((res.avgRolls * animProgressPct) / 100) : res.avgRolls;
+        const dispShards = isAnim ? Math.round((res.avgShards * animProgressPct) / 100) : res.avgShards;
+
         resultBoxHtml = `
+            <div style="background:linear-gradient(165deg,#091122,#060a14);border:1.5px solid ${isAnim ? '#38bdf8' : rarColor};box-shadow:${isAnim ? '0 0 22px rgba(56,189,248,0.45)' : '0 0 14px rgba(56,189,248,0.18)'};border-radius:12px;padding:11px;display:flex;flex-direction:column;gap:8px;">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:7px;border-bottom:1px solid rgba(148,163,184,0.14);">
+                    <div style="display:flex;align-items:center;gap:9px;">
+                        <div style="position:relative;width:48px;height:48px;display:flex;align-items:center;justify-content:center;transform:${isAnim ? (frame % 2 === 0 ? 'scale(1.06)' : 'scale(0.98)') : 'scale(1)'};">
+                            <img src="${chosenBgImg}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;" onerror="this.style.display='none'">
+                            <img src="${chosenModImg}" alt="${chosenModObj.name}" style="position:relative;width:38px;height:38px;object-fit:contain;z-index:1;" onerror="this.style.display='none'">
+                        </div>
+                        <div><div style="color:#ffffff;font-size:0.86rem;font-weight:900;">${chosenModObj.name}</div><div style="color:${rarColor};font-family:Consolas,monospace;font-size:0.7rem;font-weight:900;">${st.rarity} &bull; Lv.${st.level}</div></div>
+                    </div>
+                    <span style="background:${isAnim ? 'rgba(56,189,248,0.22)' : 'rgba(74,222,128,0.16)'};border:1px solid ${isAnim ? '#38bdf8' : '#4ade80'};color:${isAnim ? '#38bdf8' : '#4ade80'};font-family:Consolas,monospace;font-size:0.64rem;font-weight:900;padding:3px 8px;border-radius:999px;">${isAnim ? 'REROLLING...' : 'TARGET LOCKED'}</span>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:4px;">${cardRowsHtml}</div>
+            </div>
             <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;font-family:Consolas,monospace;text-align:center;">
-                <div style="background:#080d1a;border:1px solid rgba(56,189,248,0.28);border-radius:9px;padding:9px 6px;"><div style="color:#94a3b8;font-size:0.62rem;">NEXT HIT ODDS</div><div style="color:#ffffff;font-size:0.9rem;font-weight:900;margin-top:2px;">${(firstRollHitOdds * 100).toFixed(3)}%</div></div>
-                <div style="background:#080d1a;border:1px solid rgba(56,189,248,0.28);border-radius:9px;padding:9px 6px;"><div style="color:#94a3b8;font-size:0.62rem;">AVG ROLLS</div><div style="color:#38bdf8;font-size:0.9rem;font-weight:900;margin-top:2px;">${res.avgRolls.toLocaleString()}</div></div>
-                <div style="background:#080d1a;border:1px solid rgba(56,189,248,0.28);border-radius:9px;padding:9px 6px;"><div style="color:#94a3b8;font-size:0.62rem;">AVG SHARDS</div><div style="color:#38bdf8;font-size:0.9rem;font-weight:900;margin-top:2px;">${fmtNum(res.avgShards)}</div></div>
+                <div style="background:#080d1a;border:1px solid rgba(56,189,248,0.28);border-radius:9px;padding:8px 6px;"><div style="color:#94a3b8;font-size:0.62rem;">NEXT HIT ODDS</div><div style="color:#ffffff;font-size:0.88rem;font-weight:900;margin-top:2px;">${(firstRollHitOdds * 100).toFixed(3)}%</div></div>
+                <div style="background:#080d1a;border:1px solid rgba(56,189,248,0.28);border-radius:9px;padding:8px 6px;"><div style="color:#94a3b8;font-size:0.62rem;">AVG ROLLS</div><div style="color:#38bdf8;font-size:0.88rem;font-weight:900;margin-top:2px;">${dispRolls.toLocaleString()}</div></div>
+                <div style="background:#080d1a;border:1px solid rgba(56,189,248,0.28);border-radius:9px;padding:8px 6px;"><div style="color:#94a3b8;font-size:0.62rem;">AVG SHARDS</div><div style="color:#38bdf8;font-size:0.88rem;font-weight:900;margin-top:2px;">${fmtNum(dispShards)}</div></div>
             </div>
             <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;font-family:Consolas,monospace;text-align:center;">
-                <div style="background:#080d1a;border:1px solid rgba(148,163,184,0.22);border-radius:8px;padding:7px 6px;"><div style="color:#94a3b8;font-size:0.6rem;">MEDIAN (50%)</div><div style="color:#cbd5e1;font-size:0.78rem;font-weight:900;margin-top:2px;">${res.medianRolls.toLocaleString()} rolls &bull; ${fmtNum(res.medianShards)}</div></div>
-                <div style="background:#080d1a;border:1px solid rgba(148,163,184,0.22);border-radius:8px;padding:7px 6px;"><div style="color:#94a3b8;font-size:0.6rem;">SAFE BUDGET (80%)</div><div style="color:#cbd5e1;font-size:0.78rem;font-weight:900;margin-top:2px;">${res.p80Rolls.toLocaleString()} rolls &bull; ${fmtNum(res.p80Shards)}</div></div>
+                <div style="background:#080d1a;border:1px solid rgba(148,163,184,0.22);border-radius:8px;padding:7px 6px;"><div style="color:#94a3b8;font-size:0.6rem;">MEDIAN (50%)</div><div style="color:#cbd5e1;font-size:0.76rem;font-weight:900;margin-top:2px;">${res.medianRolls.toLocaleString()} rolls &bull; ${fmtNum(res.medianShards)}</div></div>
+                <div style="background:#080d1a;border:1px solid rgba(148,163,184,0.22);border-radius:8px;padding:7px 6px;"><div style="color:#94a3b8;font-size:0.6rem;">SAFE BUDGET (80%)</div><div style="color:#cbd5e1;font-size:0.76rem;font-weight:900;margin-top:2px;">${res.p80Rolls.toLocaleString()} rolls &bull; ${fmtNum(res.p80Shards)}</div></div>
             </div>
-            ${res.affordPct !== null ? `<div style="background:#080d1a;border:1px solid rgba(56,189,248,0.25);border-radius:8px;padding:8px 10px;font-family:Consolas,monospace;font-size:0.74rem;color:#cbd5e1;text-align:center;">Success chance with your <strong style="color:#ffffff;">${userShardsStr}</strong> shards: <strong style="color:#38bdf8;">${res.affordPct}%</strong></div>` : ''}`;
+            ${res.affordPct !== null ? `<div style="background:#080d1a;border:1px solid rgba(56,189,248,0.25);border-radius:8px;padding:7px 10px;font-family:Consolas,monospace;font-size:0.73rem;color:#cbd5e1;text-align:center;">Success chance with your <strong style="color:#ffffff;">${userShardsStr}</strong> shards: <strong style="color:#38bdf8;">${res.affordPct}%</strong></div>` : ''}`;
     }
-
     const rightColHtml = `
         <div style="display:flex;flex-direction:column;gap:10px;text-align:left;">
             <div style="background:#0f172a;border:1.5px solid rgba(56,189,248,0.32);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px;">
